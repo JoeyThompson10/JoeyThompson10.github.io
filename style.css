@@ -1511,6 +1511,26 @@ footer.wrap {
   background: linear-gradient(var(--rule), var(--rule)) top / calc(100% - 2 * clamp(1.25rem, 4vw, 2.5rem)) 1px no-repeat;
 }
 
+/* ---------- Custom software page ---------- */
+
+.hero-solo {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+.steps-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.products-list {
+  margin-top: 1.75rem;
+}
+
+@media (max-width: 720px) {
+  .steps-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Plain pages: 404 ---------- */
 
 .plain {
