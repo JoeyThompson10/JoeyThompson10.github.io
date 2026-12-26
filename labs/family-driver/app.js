@@ -51,7 +51,7 @@
   /* ---------- NHTSA lookups (free, no key) ---------- */
 
   async function get(url) {
-    const r = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12000) });
+    const r = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error(`NHTSA answered ${r.status}`);
     return r.json();
   }
@@ -158,7 +158,7 @@
   function paintRecalls(c) {
     const r = c.recalls, link = '<a href="https://www.nhtsa.gov/recalls">Check your exact car at NHTSA</a>';
     let body;
-    if (!r || r.state === 'loading') body = '<p class="soft">Checking with NHTSA…</p>';
+    if (!r || r.state === 'loading') body = '<p class="soft">Checking with NHTSA. This can take a few seconds…</p>';
     else if (r.state === 'failed') body = `<p>The recall check didn’t go through. ${link}, or <button class="plain" data-do="recalls">try again</button>.</p>`;
     else if (!r.list.length) body = `<p>None listed for a ${esc(title(c))}. ${link} to be sure.</p>`;
     else body = `<p>${plural(r.list.length, 'recall')} went out for the ${esc(title(c))}. Some may not apply to yours, or may already be fixed. ${link}. A dealer usually does the repair for free.</p>
