@@ -1,0 +1,16 @@
+{
+  "name": "Car care demo",
+  "short_name": "Car care",
+  "description": "What your car needs, and when, in plain language.",
+  "id": "/labs/family-driver/",
+  "start_url": "/labs/family-driver/",
+  "scope": "/labs/family-driver/",
+  "display": "standalone",
+  "background_color": "#3b454c",
+  "theme_color": "#3b454c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

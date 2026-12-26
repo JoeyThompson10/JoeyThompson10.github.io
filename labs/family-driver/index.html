@@ -5,24 +5,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Car care demo | Thompson SWE Labs</title>
-  <meta name="description" content="A clickable demo: add your car, snap your receipts, see what is due in plain language, and hand over a clean history when you sell.">
+  <meta name="description" content="A clickable demo: add your car, snap your receipts, see what is due in plain language, check a shop’s quote, and hand over a clean history when you sell.">
   <!-- Early demo for family review. Remove noindex when it is ready to be found. -->
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10191f" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="app.css">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Car care">
+  <link rel="stylesheet" href="app.css?v=3">
 </head>
 
 <body>
   <header id="top"></header>
+  <div id="hero"></div>
   <main id="main" tabindex="-1"></main>
   <nav id="tabs" aria-label="Main"></nav>
   <dialog id="sheet"></dialog>
   <div id="toast" role="status"></div>
   <noscript>This demo needs JavaScript turned on.</noscript>
-  <script src="app.js"></script>
+  <script src="qrcode.js"></script>
+  <script type="module" src="main.js?v=3"></script>
 </body>
 
 </html>
