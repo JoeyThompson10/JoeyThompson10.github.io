@@ -145,3 +145,6 @@ button.carlink { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 button.carlink span span, button.carlink b { display: block; }
 button.carlink b { font: 600 1.5rem/1.15 var(--display); margin-bottom: .25rem; }
 button:disabled { opacity: .7; }
+.plain.bad { color: var(--bad); padding: .25rem 0; text-align: left; }
+.acts { margin: .625rem 0 .25rem; }
+.row.acts > * { flex: 1 1 5.5rem; padding-inline: .5rem; }

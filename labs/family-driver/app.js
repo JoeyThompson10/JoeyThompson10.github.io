@@ -34,14 +34,17 @@
   // NHTSA shouts. HONDA becomes Honda; BMW and GMC stay.
   const calm = s => s.length > 3 ? s.toLowerCase().replace(/(^|[\s-])\w/g, x => x.toUpperCase()) : s;
 
-  const blank = () => ({ zip: '', current: null, cars: [] });
+  const blank = () => ({ zip: '', current: null, cars: [], shops: [] });
   let state = blank();
   try { state = JSON.parse(localStorage.getItem(KEY)) || state; localStorage.removeItem('family-driver-demo-v1'); } catch { /* start fresh */ }
+  // Fill in what older saved data lacks.
+  state.shops ||= [];
+  state.cars.forEach(c => { c.log ||= [{ date: c.milesOn, miles: c.miles }]; });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep going in memory */ } };
   const car = () => state.cars.find(c => c.id === state.current) || state.cars[0];
 
   const sampleCar = () => ({
-    id: id(), year: '2016', make: 'Honda', model: 'Civic', vin: '', electric: false, miles: 84210, milesOn: ago(41), recalls: null, records: [
+    id: id(), year: '2016', make: 'Honda', model: 'Civic', vin: '', electric: false, miles: 84210, milesOn: ago(41), log: [{ date: ago(41), miles: 84210 }], recalls: null, records: [
       { id: id(), date: ago(205), miles: 78900, shop: 'Main Street Auto', total: 64.5, items: ['oil', 'rotate'] },
       { id: id(), date: ago(290), miles: 76400, shop: 'Done at home', total: 21.99, items: ['air'] },
       { id: id(), date: ago(300), miles: 76100, shop: 'Main Street Auto', total: 0, items: ['brakes'] },
@@ -109,6 +112,30 @@
     return now ? { bad: true, text: `${plural(now, 'thing')} due now` } : un ? { text: `${plural(un, 'thing')} with no record yet` } : { text: 'Nothing due right now' };
   };
 
+  // Guess today's mileage from how fast real odometer readings have climbed.
+  // Confirmed guesses are never treated as readings, so a guess can't feed the next one.
+  function estimate(c) {
+    const pts = [...c.records, ...c.log].filter(p => since(p.date) <= 550).sort((a, b) => a.date.localeCompare(b.date) || a.miles - b.miles);
+    if (pts.length < 2) return null;
+    const a = pts[0], b = pts.at(-1), days = since(a.date) - since(b.date), rate = (b.miles - a.miles) / days;
+    if (days < 14 || !(rate > 0 && rate < 300)) return null;
+    const total = Math.round((b.miles + rate * since(b.date)) / 10) * 10;
+    return total > c.miles ? { total, added: total - c.miles } : null;
+  }
+
+  function setMiles(c, miles, guess = false) {
+    c.miles = miles; c.milesOn = iso(new Date()); c.guess = guess;
+    if (!guess) c.log = [...c.log.filter(p => p.date !== c.milesOn), { date: c.milesOn, miles }];
+  }
+
+  function nudge(c, stale) {
+    if (stale < 30) return '';
+    const e = estimate(c);
+    return `<section class="card tight">${e ? `<h2>About ${num(e.added)} more miles?</h2><p>It’s been ${plural(stale, 'day')} since your last update. Going by your past entries, you should be near <b class="num">${num(e.total)}</b>. No location tracking, just math.</p>`
+      : `<h2>Still about ${num(c.miles)} miles?</h2><p>What’s due depends on this number, and it’s been ${plural(stale, 'day')}.</p>`}
+      <div class="row"><button class="btn" data-do="${e ? 'milesGuess' : 'miles'}">${e ? 'That’s close' : 'Update it'}</button><button class="btn2" data-do="${e ? 'miles' : 'milesOk'}">${e ? 'Enter exact miles' : 'Still right'}</button></div></section>`;
+  }
+
   /* ---------- Screens ---------- */
 
   function addScreen() {
@@ -132,22 +159,25 @@
     return `<div class="stack"><h1>Garage</h1>
       ${state.cars.map(c => { const s = summary(c); return `<button class="card carlink" data-do="openCar" data-id="${c.id}"><span><b>${esc(title(c))}</b><span class="soft num">${num(c.miles)} miles</span><span class="${s.bad ? 'bad' : ''}">${s.text}</span></span><span aria-hidden="true">›</span></button>`; }).join('')}
       <a class="btn2 wide" href="#add">Add another car</a>
+      <section class="tight"><h2>My mechanics</h2>
+        ${state.shops.length ? `<ul class="list">${state.shops.map(x => `<li class="block">${shopCard(x, askFor(car()))}<button class="plain small" data-do="editShop" data-id="${x.id}" aria-label="Edit ${esc(x.name)}">Edit</button></li>`).join('')}</ul>` : '<p>Save the shop you use, and you can call or text them right from what’s due.</p>'}
+        <div><button class="btn2 wide" data-do="addShop">Add a mechanic</button></div></section>
       <section class="card tight"><h2>What do you think?</h2><p>Three quick questions. Your answers open as an email to Joey.</p><button class="btn wide" data-do="feedback">Answer three questions</button></section>
-      <section><p class="soft small">This is a demo. Your cars and records are kept in this browser only, so they won’t show up on another phone. Lookups send the VIN, or the make, model and year, to NHTSA.</p>
+      <section><p class="soft small">This is a demo. Your cars, records and mechanics are kept in this browser only, so they won’t show up on another phone. Lookups send the VIN, or the make, model and year, to NHTSA.</p>
       <button class="plain" data-do="reset">Start the demo over</button></section></div>`;
   }
 
   function dueScreen(c) {
     const list = due(c), stale = since(c.milesOn);
-    const item = d => `<li class="block"><h3>${d.name}</h3><p class="${d.group === 'now' ? 'bad' : ''} num">${d.text}</p>
+    const item = d => `<li class="block"><h3>${d.name}</h3>${d.group === 'now' ? `<button class="plain bad num" data-do="book" data-key="${d.key}">${d.text}. Book it</button>` : `<p class="num">${d.text}</p>`}
       ${d.why ? `<p class="small">For your area (${esc(state.zip)}): ${d.why}</p>` : ''}
-      <details><summary>What is this?</summary><p>${d.what}</p><p style="margin:.5rem 0"><b>Say to the shop:</b> “${d.ask}”</p>${d.last ? `<p class="soft small num">Last done ${nice(d.last.date)} at ${num(d.last.miles)} miles.</p>` : ''}</details></li>`;
+      <details><summary>What is this?</summary><p>${d.what}</p><p style="margin:.5rem 0"><b>Say to the shop:</b> “${d.ask}”</p>${d.last ? `<p class="soft small num">Last done ${nice(d.last.date)} at ${num(d.last.miles)} miles.</p>` : ''}${d.group === 'now' ? '' : `<button class="plain" data-do="book" data-key="${d.key}">Contact my mechanic</button>`}</details></li>`;
     const group = (k, h, note = '') => { const g = list.filter(d => d.group === k); return g.length ? `<section class="tight"><h2>${h}</h2>${note}<ul class="list">${g.map(item).join('')}</ul></section>` : ''; };
     return `<div class="stack">
       <section class="dash"><h1>${esc(title(c))}</h1>
         <p class="odo" role="img" aria-label="${num(c.miles)} miles">${String(c.miles).padStart(6, '0').split('').map(x => `<i>${x}</i>`).join('')}<span>miles</span></p>
-        <div class="head"><span>${stale ? `Updated ${plural(stale, 'day')} ago` : 'Updated today'}</span><button class="plain" data-do="miles">Update mileage</button></div></section>
-      ${stale >= 30 ? `<section class="card tight"><h2>Still about ${num(c.miles)} miles?</h2><p>What’s due depends on this number, and it’s been ${plural(stale, 'day')}.</p><div class="row"><button class="btn" data-do="miles">Update it</button><button class="btn2" data-do="milesOk">Still right</button></div></section>` : ''}
+        <div class="head"><span>${c.guess ? 'Estimated. ' : ''}${stale ? `Updated ${plural(stale, 'day')} ago` : 'Updated today'}</span><button class="plain" data-do="miles">Update mileage</button></div></section>
+      ${nudge(c, stale)}
       ${group('now', 'Do now')}
       ${group('unknown', 'We don’t know yet', '<p>Add the last receipt if you have it. If you don’t, ask the shop to check these on your next visit.</p>')}
       ${group('later', 'Coming up')}
@@ -207,10 +237,10 @@
 
   const sheet = $('#sheet');
   let onSubmit = null;
-  function open(heading, body, submitLabel, fn) {
+  function open(heading, body, submitLabel, fn, closeLabel = 'Cancel') {
     onSubmit = fn;
     sheet.setAttribute('aria-label', heading);
-    sheet.innerHTML = `<form><h2>${esc(heading)}</h2>${body}<div class="row">${submitLabel ? `<button class="btn">${submitLabel}</button>` : ''}<button type="button" class="btn2" data-do="close">Cancel</button></div></form>`;
+    sheet.innerHTML = `<form><h2>${esc(heading)}</h2>${body}<div class="row">${submitLabel ? `<button class="btn">${submitLabel}</button>` : ''}<button type="button" class="btn2" data-do="close">${closeLabel}</button></div></form>`;
     if (!sheet.open) sheet.showModal();
     sheet.scrollTop = 0;
   }
@@ -247,9 +277,59 @@
     open(found ? 'Is this your car?' : 'Tell us about your car', `${body}${field('Mileage now', 'miles', '', MILES)}
       ${state.zip ? '' : `${field('Home ZIP code', 'zip', '', 'required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" title="Five digits" autocomplete="off"')}<p class="soft small">The ZIP code is only for weather. Heat and road salt change what a car needs.</p>`}`, 'Add this car', fd => {
       const b = found || { vin: '', year: fd.get('year'), make: fd.get('make').trim(), model: fd.get('model').trim(), electric: !!fd.get('electric') };
-      const c = { id: id(), vin: b.vin, year: b.year, make: b.make, model: b.model, electric: b.electric, miles: Number(fd.get('miles')), milesOn: iso(new Date()), recalls: null, records: [] };
+      const c = { id: id(), vin: b.vin, year: b.year, make: b.make, model: b.model, electric: b.electric, miles: Number(fd.get('miles')), milesOn: iso(new Date()), log: [{ date: iso(new Date()), miles: Number(fd.get('miles')) }], recalls: null, records: [] };
       if (fd.get('zip')) state.zip = fd.get('zip');
       state.cars.push(c); state.current = c.id; save(); go('due'); toast('Car added.');
+    });
+  }
+
+  /* ---------- Mechanics ---------- */
+
+  // The words to text or say: the tapped job first, then anything else that is overdue.
+  function askFor(c, key) {
+    const jobs = [...new Set([key, ...due(c).filter(d => d.group === 'now').map(d => d.key)].filter(Boolean))].map(k => SERVICES[k].name.toLowerCase());
+    const want = jobs.length ? new Intl.ListFormat('en').format(jobs) : 'a checkup';
+    return `Hi, I’d like to make an appointment for my ${title(c)} (${num(c.miles)} miles). I need: ${want}. When could you fit me in?`;
+  }
+
+  function shopCard(x, text) {
+    const tel = x.phone.replace(/[^\d+]/g, '');
+    return `<h3>${esc(x.name)}</h3>${x.hours ? `<p class="soft small">Hours: ${esc(x.hours)}</p>` : ''}
+      <div class="row acts">${tel ? `<a class="btn" href="tel:${tel}">Call</a>` : ''}${tel && x.texts ? `<a class="btn2" href="sms:${tel}?&body=${encodeURIComponent(text)}">Text</a>` : ''}${x.site ? `<a class="btn2" href="${esc(x.site)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}</div>`;
+  }
+
+  function bookSheet(key) {
+    const text = askFor(car(), key);
+    open(`Book: ${SERVICES[key].name.toLowerCase()}`, `<div class="tight"><h3>What to say</h3><p>${esc(text)}</p></div>
+      <ul class="list">${state.shops.map(x => `<li class="block">${shopCard(x, text)}</li>`).join('')}</ul>
+      <button type="button" class="plain" data-do="addShop" data-key="${key}">Add another mechanic</button>`, '', () => false, 'Close');
+  }
+
+  function shopForm(x, key) {
+    open(x ? 'Edit mechanic' : 'Add a mechanic', `${key && !state.shops.length ? '<p>Save your mechanic once, then you can book from here.</p>' : ''}
+      ${field('Shop or person', 'name', x?.name, 'required maxlength="50" autocomplete="off"')}
+      ${field('Phone', 'phone', x?.phone, 'type="tel" maxlength="24" autocomplete="off"')}
+      <label class="opt"><input type="checkbox" name="texts" ${x?.texts ? 'checked' : ''}>This number takes texts</label>
+      ${field('Website or booking page', 'site', x?.site, 'inputmode="url" maxlength="200" autocapitalize="none" autocomplete="off"')}
+      ${field('Hours (optional)', 'hours', x?.hours, 'maxlength="60" autocomplete="off" placeholder="Mon to Fri, 8 to 5"')}
+      <p class="bad" id="shopErr" role="alert"></p>
+      ${x ? `<button type="button" class="plain" data-do="removeShop" data-id="${x.id}">Remove this mechanic</button>` : ''}`, 'Save', fd => {
+      const say = m => { $('#shopErr').textContent = m; return false; };
+      const phone = fd.get('phone').trim(), digits = phone.replace(/\D/g, '').length;
+      let site = fd.get('site').trim();
+      if (!phone && !site) return say('Add a phone number or a website so you can reach them.');
+      if (phone && (digits < 10 || digits > 15)) return say('Check the phone number. Include the area code.');
+      if (site) {
+        try {
+          const u = new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`);
+          if (!u.hostname.includes('.')) throw new Error('not a site');
+          site = u.href;
+        } catch { return say('Check the website. It should look like myshop.com.'); }
+      }
+      const next = { id: x?.id || id(), name: fd.get('name').trim(), phone, texts: !!fd.get('texts'), site, hours: fd.get('hours').trim() };
+      state.shops = x ? state.shops.map(y => y.id === x.id ? next : y) : [...state.shops, next];
+      commit('Mechanic saved.');
+      if (key) { bookSheet(key); return false; }
     });
   }
 
@@ -279,7 +359,7 @@
       if (!items.length) { $('#need').textContent = 'Pick at least one kind of work.'; $('#need').scrollIntoView({ block: 'center' }); return false; }
       const miles = Number(fd.get('miles')), date = fd.get('date');
       c.records.push({ id: id(), date, miles, shop: fd.get('shop').trim(), total: Number(fd.get('total')) || 0, items });
-      if (miles > c.miles) { c.miles = miles; c.milesOn = date > c.milesOn ? date : c.milesOn; }
+      if (miles > c.miles) { c.miles = miles; c.guess = false; c.milesOn = date > c.milesOn ? date : c.milesOn; }
       save(); go('records'); toast('Saved. What’s due is updated.');
     });
   }
@@ -325,7 +405,7 @@
 
   function historyPdf() {
     const c = car(), recs = sorted(c), cost = $('#incCost').checked, vin = $('#incVin')?.checked;
-    return pdf(`Service history: ${title(c)}`, `${vin ? `VIN ${c.vin}. ` : ''}${num(c.miles)} miles as of ${nice(c.milesOn)}. ${plural(recs.length, 'record')}.`,
+    return pdf(`Service history: ${title(c)}`, `${vin ? `VIN ${c.vin}. ` : ''}${c.guess ? 'About ' : ''}${num(c.miles)} miles as of ${nice(c.milesOn)}. ${plural(recs.length, 'record')}.`,
       recs.map(r => [work(r), `${nice(r.date)} at ${num(r.miles)} miles. ${r.shop}`, cost ? (r.total ? money(r.total) : 'No cost') : '']), 'Entered by the owner and not independently verified. Made with a demo app.');
   }
   const pdfName = () => `${title(car())} history`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.pdf';
@@ -334,11 +414,16 @@
   /* ---------- Actions ---------- */
 
   const actions = {
-    sample() { const c = sampleCar(); Object.assign(state, { zip: '30303', current: c.id, cars: [c] }); save(); go('due'); },
+    sample() { const c = sampleCar(); Object.assign(state, { zip: '30303', current: c.id, cars: [c], shops: [{ id: id(), name: 'Main Street Auto (sample)', phone: '404-555-0142', texts: true, site: 'https://example.com/', hours: 'Mon to Fri, 8 to 5' }] }); save(); go('due'); },
+    book(el) { const k = el.dataset.key; if (state.shops.length) bookSheet(k); else shopForm(null, k); },
+    addShop(el) { shopForm(null, el.dataset.key); },
+    editShop(el) { shopForm(state.shops.find(x => x.id === el.dataset.id)); },
+    removeShop(el) { state.shops = state.shops.filter(x => x.id !== el.dataset.id); sheet.close(); commit('Mechanic removed.'); },
     manualCar() { confirmCar(null); },
     openCar(el) { state.current = el.dataset.id; save(); go('due'); },
-    miles() { const c = car(); open('Update mileage', `<p>It’s the total on the dashboard, not the trip meter.</p>${field('Mileage now', 'miles', c.miles, MILES)}`, 'Save', fd => { c.miles = Number(fd.get('miles')); c.milesOn = iso(new Date()); commit('Mileage updated.'); }); },
-    milesOk() { car().milesOn = iso(new Date()); commit('Thanks. You’re up to date.'); },
+    miles() { const c = car(); open('Update mileage', `<p>It’s the total on the dashboard, not the trip meter.</p>${field('Mileage now', 'miles', c.miles, MILES)}`, 'Save', fd => { setMiles(c, Number(fd.get('miles'))); commit('Mileage updated.'); }); },
+    milesGuess() { const c = car(); setMiles(c, estimate(c).total, true); commit('Mileage updated. Fix it any time.'); },
+    milesOk() { const c = car(); setMiles(c, c.miles); commit('Thanks. You’re up to date.'); },
     recalls() { const c = car(); checkRecalls(c); paintRecalls(c); },
     receipt: receiptPick,
     useSample() { receiptForm('sample'); },
@@ -353,7 +438,7 @@
         location.href = `mailto:joey@thompsonswe.com?subject=${encodeURIComponent('Car care demo feedback')}&body=${encodeURIComponent(body)}`;
       });
     },
-    reset() { open('Start the demo over?', '<p>This clears every car and record in this browser.</p>', 'Clear and start over', () => { state = blank(); try { localStorage.removeItem(KEY); } catch { /* nothing stored */ } history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); }); },
+    reset() { open('Start the demo over?', '<p>This clears every car, record and mechanic in this browser.</p>', 'Clear and start over', () => { state = blank(); try { localStorage.removeItem(KEY); } catch { /* nothing stored */ } history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); }); },
     close() { sheet.close(); },
   };
 
