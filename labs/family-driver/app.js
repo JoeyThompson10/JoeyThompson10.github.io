@@ -1,5 +1,6 @@
-/* Car care demo. Cars and records live in this browser; there is no server of ours.
-   The only outside calls are NHTSA's free VIN and recall lookups.
+/* Car care demo. Cars and records live in this browser.
+   Outside calls: NHTSA's free VIN and recall lookups, and the photo relay, which
+   hands a photo to a model on Joey's PC and gets the fields back.
    Screens: garage, due, records, export, add. Short forms open in one <dialog>. */
 (() => {
   'use strict';
@@ -151,7 +152,7 @@
         <button type="button" class="btn2 wide" data-do="manualCar">I don’t have the VIN</button>
       </form>
       ${first ? `<div><button class="btn2 wide" data-do="sample">Look around with a sample car</button></div>
-      <p class="soft small">This is an early demo. Your VIN and the car’s make, model and year are looked up with NHTSA, the US road safety agency. Everything else stays in this browser. <a href="/labs/">Thompson SWE Labs</a></p>` : ''}
+      <p class="soft small">This is an early demo. Your VIN and the car’s make, model and year are looked up with NHTSA, the US road safety agency. Photos you choose go to Joey’s computer to be read, then they’re deleted. Everything else stays in this browser. <a href="/labs/">Thompson SWE Labs</a></p>` : ''}
     </div>`;
   }
 
@@ -163,7 +164,7 @@
         ${state.shops.length ? `<ul class="list">${state.shops.map(x => `<li class="block">${shopCard(x, askFor(car()))}<button class="plain small" data-do="editShop" data-id="${x.id}" aria-label="Edit ${esc(x.name)}">Edit</button></li>`).join('')}</ul>` : '<p>Save the shop you use, and you can call or text them right from what’s due.</p>'}
         <div><button class="btn2 wide" data-do="addShop">Add a mechanic</button></div></section>
       <section class="card tight"><h2>What do you think?</h2><p>Three quick questions. Your answers open as an email to Joey.</p><button class="btn wide" data-do="feedback">Answer three questions</button></section>
-      <section><p class="soft small">This is a demo. Your cars, records and mechanics are kept in this browser only, so they won’t show up on another phone. Lookups send the VIN, or the make, model and year, to NHTSA.</p>
+      <section><p class="soft small">This is a demo. Your cars, records and mechanics are kept in this browser only, so they won’t show up on another phone. Lookups send the VIN, or the make, model and year, to NHTSA. Photos go to Joey’s computer to be read, then they’re deleted.</p>
       <button class="plain" data-do="reset">Start the demo over</button></section></div>`;
   }
 
@@ -197,12 +198,12 @@
   }
 
   const sorted = c => [...c.records].sort((a, b) => b.date.localeCompare(a.date));
-  const work = r => r.items.map(k => SERVICES[k].name).join(', ');
+  const work = r => [...r.items.map(k => SERVICES[k].name), r.other].filter(Boolean).join(', '); // raw text: escape it in HTML
 
   function recordsScreen(c) {
     const recs = sorted(c);
     return `<div class="stack"><h1>Records</h1><button class="btn wide big" data-do="receipt">Add a receipt</button>
-      ${recs.length ? `<ul class="list">${recs.map(r => `<li class="block"><div class="head" style="flex-wrap:nowrap;align-items:start"><h3>${work(r)}</h3><p class="num" style="flex:none">${r.total ? money(r.total) : 'No cost'}</p></div><p class="soft small num">${nice(r.date)} at ${num(r.miles)} miles, ${esc(r.shop)}</p><button class="plain small" data-do="removeRecord" data-id="${r.id}" aria-label="Remove ${work(r)}, ${nice(r.date)}">Remove</button></li>`).join('')}</ul>` : '<p class="soft">No records yet. Even one old receipt helps the app work out what’s due.</p>'}</div>`;
+      ${recs.length ? `<ul class="list">${recs.map(r => `<li class="block"><div class="head" style="flex-wrap:nowrap;align-items:start"><h3>${esc(work(r))}</h3><p class="num" style="flex:none">${r.total ? money(r.total) : 'No cost'}</p></div><p class="soft small num">${nice(r.date)} at ${num(r.miles)} miles, ${esc(r.shop)}</p><button class="plain small" data-do="removeRecord" data-id="${r.id}" aria-label="Remove ${esc(work(r))}, ${nice(r.date)}">Remove</button></li>`).join('')}</ul>` : '<p class="soft">No records yet. Even one old receipt helps the app work out what’s due.</p>'}</div>`;
   }
 
   function exportScreen(c) {
@@ -335,30 +336,92 @@
 
   /* ---------- Receipts ---------- */
 
-  let photoUrl;
-  function receiptPick() {
-    open('Add a receipt', `<p>Take a photo and the app fills in the record. You check it before it saves.</p>
-      <button type="button" class="btn wide" data-do="useSample">Try it with a sample receipt</button>
-      <div><input type="file" id="photo" accept="image/*"><label for="photo" class="btn2 wide">Use my own photo</label></div>
-      <button type="button" class="btn2 wide" data-do="manual">No receipt, it was done at home</button>`, '', () => false);
+  const RELAY = 'https://6fomm76cr3mnnc4gnejwui6nke0cuyvq.lambda-url.us-east-1.on.aws';
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+  let photoUrl, scan = 0;
+
+  const photoButton = (kind, label, cls) => `<div><input type="file" id="photo" data-kind="${kind}" accept="image/*"><label for="photo" class="${cls} wide">${label}</label></div>
+    <p class="soft small">Your photo goes to Joey’s computer to be read, then it’s deleted. Any location saved in it is removed first.</p>`;
+
+  // Redrawing the photo makes it small enough to send and drops its hidden data, such as GPS.
+  async function shrink(file) {
+    const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const cv = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(done => cv.toBlob(done, 'image/jpeg', 0.88));
+    if (!blob) throw new Error('could not shrink the photo');
+    return blob;
   }
 
-  function receiptForm(kind) {
+  // Returns the fields, or null when nothing is there to read it (the PC is off or busy).
+  async function readPhoto(blob, kind) {
+    const ask = async (path, body) => {
+      const res = await fetch(RELAY + path, { signal: AbortSignal.timeout(15000), ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+      if (!res.ok) throw new Error(`relay answered ${res.status}`);
+      return res.json();
+    };
+    const job = await ask('/jobs', { kind });
+    if (!job.online) return null;
+    const form = new FormData();
+    Object.entries(job.upload.fields).forEach(([k, v]) => form.append(k, v));
+    form.append('file', blob);
+    if (!(await fetch(job.upload.url, { method: 'POST', body: form, signal: AbortSignal.timeout(45000) })).ok) throw new Error('upload failed');
+    await ask(`/jobs/${job.id}/ready`, {});
+    for (const end = Date.now() + 60000; Date.now() < end;) {
+      await pause(1200);
+      const now = await ask(`/jobs/${job.id}`);
+      if (now.status === 'done') return now.fields;
+      if (now.status === 'failed') break;
+    }
+    throw new Error('not read');
+  }
+
+  async function onPhoto(file, kind) {
+    const run = ++scan, show = kind === 'odometer' ? milesForm : f => receiptForm('photo', f);
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(file);
+    open('Reading your photo…', `<img class="shot" alt="Your photo" src="${photoUrl}"><p role="status">This usually takes a few seconds.</p>`, '', () => false);
+    let result;
+    try {
+      const fields = await readPhoto(await shrink(file), kind);
+      result = fields || { note: 'Photo reading is off right now, so please type this one in.' };
+    } catch { result = { note: 'That photo couldn’t be read. Try a sharper one, or type it in.' }; }
+    if (run === scan && sheet.open) show(result);
+  }
+
+  function milesForm(f) {
+    const c = car(), got = f && f.miles != null;
+    open('Update mileage', `${f ? `<img class="shot" alt="Your dashboard" src="${photoUrl}"><p>${got ? 'Here is what the app read. Is it right?' : f.note || 'The mileage wasn’t clear in that photo, so please type it in.'}</p>` : '<p>It’s the total on the dashboard, not the trip meter.</p>'}
+      ${got && f.miles < c.miles ? `<p class="bad">That’s lower than the ${num(c.miles)} you had before. Please double-check it.</p>` : ''}
+      ${f ? '' : photoButton('odometer', 'Take a photo of the dashboard', 'btn2')}${field('Mileage now', 'miles', got ? f.miles : f ? '' : c.miles, MILES)}`, 'Save', fd => { setMiles(c, Number(fd.get('miles'))); commit('Mileage updated.'); });
+  }
+
+  function receiptPick() {
+    open('Add a receipt', `<p>Take a photo and the app fills in the record. You check it before it saves.</p>
+      ${photoButton('receipt', 'Take or choose a photo', 'btn')}
+      <button type="button" class="btn2 wide" data-do="useSample">Try it with a sample receipt</button>
+      <button type="button" class="btn2 wide" data-do="manual">No receipt, I’ll type it in</button>`, '', () => false);
+  }
+
+  function receiptForm(kind, f = {}) {
     const c = car(), odo = c.miles + 40, today = iso(new Date());
     const lines = [['oil', 'Synthetic oil + filter', 79.99], ['rotate', 'Rotate 4 tires', 24.95], ['battery', 'Battery test', 29.95]].filter(([k]) => !(c.electric && SERVICES[k].gas));
     const sum = lines.reduce((a, l) => a + l[2], 0);
-    const s = kind === 'sample' ? { shop: 'Peachtree Tire & Lube', total: sum.toFixed(2), items: lines.map(l => l[0]) } : { shop: kind === 'manual' ? 'Done at home' : '', total: '', items: [] };
+    const s = kind === 'sample' ? { shop: 'Peachtree Tire & Lube', total: sum.toFixed(2), items: lines.map(l => l[0]) } : { shop: f.shop || '', total: f.total || '', items: f.services || [] };
+    const blanks = [!f.shop && 'shop', !(f.date && f.date <= today) && 'date', f.miles == null && 'mileage', !f.total && 'total'].filter(Boolean);
+    const when = kind === 'photo' ? (f.date && f.date <= today ? f.date : '') : today;
     const top = kind === 'sample' ? `<div class="receipt" role="img" aria-label="Sample receipt from Peachtree Tire &amp; Lube"><p><b>PEACHTREE TIRE &amp; LUBE</b></p><p>${nice(today)}</p><hr><div><span>Odometer</span><span>${num(odo)}</span></div>${lines.map(l => `<div><span>${l[1]}</span><span>${l[2]}</span></div>`).join('')}<hr><div><b>TOTAL</b><b>${sum.toFixed(2)}</b></div></div><p>Here is what the app would read from it. Is it right?</p>`
-      : kind === 'photo' ? `<img class="shot" alt="Your receipt" src="${photoUrl}"><p>Reading real photos is not built yet. Fill this one in by hand to see how the record looks. The photo is not saved or sent anywhere.</p>` : '';
-    open(kind === 'manual' ? 'Add work done at home' : 'Check the record', `${top}
-      <fieldset><legend>Work done</legend>${servicesFor(c).map(([k, v]) => `<label class="opt"><input type="checkbox" name="items" value="${k}" ${s.items.includes(k) ? 'checked' : ''}>${v.name}</label>`).join('')}<p class="bad" id="need" role="alert"></p></fieldset>
-      <div class="two">${field('Date', 'date', today, `type="date" required max="${today}"`)}${field('Mileage then', 'miles', kind === 'sample' ? odo : c.miles, MILES)}</div>
-      <div class="two">${field('Shop', 'shop', s.shop, 'required maxlength="50"')}${field('Total ($)', 'total', s.total, 'type="number" inputmode="decimal" min="0" max="99999" step="0.01"')}</div>`,
+      : kind === 'photo' ? `<img class="shot" alt="Your receipt" src="${photoUrl}"><p>${f.note || `Here is what the app read. Is it right?${blanks.length ? ` It couldn’t find the ${new Intl.ListFormat('en').format(blanks)}.` : ''}`}</p>` : '';
+    open(kind === 'manual' ? 'Add a record' : 'Check the record', `${top}
+      <fieldset><legend>Work done</legend>${servicesFor(c).map(([k, v]) => `<label class="opt"><input type="checkbox" name="items" value="${k}" ${s.items.includes(k) ? 'checked' : ''}>${v.name}</label>`).join('')}${field('Something else', 'other', '', 'maxlength="60"')}<p class="bad" id="need" role="alert"></p></fieldset>
+      <div class="two">${field('Date', 'date', when, `type="date" required max="${today}"`)}${field('Mileage then', 'miles', kind === 'sample' ? odo : kind === 'photo' ? f.miles ?? '' : c.miles, MILES)}</div>
+      <div class="two">${field('Shop', 'shop', s.shop, 'required maxlength="50" placeholder="Or: done at home"')}${field('Total ($)', 'total', s.total, 'type="number" inputmode="decimal" min="0" max="99999" step="0.01"')}</div>`,
     'Save record', fd => {
-      const items = fd.getAll('items');
-      if (!items.length) { $('#need').textContent = 'Pick at least one kind of work.'; $('#need').scrollIntoView({ block: 'center' }); return false; }
+      const items = fd.getAll('items'), other = fd.get('other').trim();
+      if (!items.length && !other) { $('#need').textContent = 'Pick the work that was done, or type it in.'; $('#need').scrollIntoView({ block: 'center' }); return false; }
       const miles = Number(fd.get('miles')), date = fd.get('date');
-      c.records.push({ id: id(), date, miles, shop: fd.get('shop').trim(), total: Number(fd.get('total')) || 0, items });
+      c.records.push({ id: id(), date, miles, shop: fd.get('shop').trim(), total: Number(fd.get('total')) || 0, items, other });
       if (miles > c.miles) { c.miles = miles; c.guess = false; c.milesOn = date > c.milesOn ? date : c.milesOn; }
       save(); go('records'); toast('Saved. What’s due is updated.');
     });
@@ -421,14 +484,14 @@
     removeShop(el) { state.shops = state.shops.filter(x => x.id !== el.dataset.id); sheet.close(); commit('Mechanic removed.'); },
     manualCar() { confirmCar(null); },
     openCar(el) { state.current = el.dataset.id; save(); go('due'); },
-    miles() { const c = car(); open('Update mileage', `<p>It’s the total on the dashboard, not the trip meter.</p>${field('Mileage now', 'miles', c.miles, MILES)}`, 'Save', fd => { setMiles(c, Number(fd.get('miles'))); commit('Mileage updated.'); }); },
+    miles() { milesForm(); },
     milesGuess() { const c = car(); setMiles(c, estimate(c).total, true); commit('Mileage updated. Fix it any time.'); },
     milesOk() { const c = car(); setMiles(c, c.miles); commit('Thanks. You’re up to date.'); },
     recalls() { const c = car(); checkRecalls(c); paintRecalls(c); },
     receipt: receiptPick,
     useSample() { receiptForm('sample'); },
     manual() { receiptForm('manual'); },
-    removeRecord(el) { const c = car(), r = c.records.find(x => x.id === el.dataset.id); open('Remove this record?', `<p>${work(r)}, ${nice(r.date)}. This can’t be undone.</p>`, 'Remove it', () => { c.records = c.records.filter(x => x !== r); commit('Record removed.'); }); },
+    removeRecord(el) { const c = car(), r = c.records.find(x => x.id === el.dataset.id); open('Remove this record?', `<p>${esc(work(r))}, ${nice(r.date)}. This can’t be undone.</p>`, 'Remove it', () => { c.records = c.records.filter(x => x !== r); commit('Record removed.'); }); },
     pdf() { download(historyPdf(), pdfName()); },
     share() { navigator.share({ files: [new File([historyPdf()], pdfName(), { type: 'application/pdf' })] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save the PDF instead.'); }); },
     feedback() {
@@ -446,9 +509,7 @@
   document.addEventListener('submit', e => { if (e.target.id === 'vinForm') { e.preventDefault(); findCar(e.target); } });
   document.addEventListener('change', e => {
     if (e.target.id !== 'photo' || !e.target.files[0]) return;
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = URL.createObjectURL(e.target.files[0]);
-    receiptForm('photo');
+    onPhoto(e.target.files[0], e.target.dataset.kind);
   });
   addEventListener('hashchange', () => { if (sheet.open) sheet.close(); render(); scrollTo(0, 0); });
   render();
