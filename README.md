@@ -19,7 +19,7 @@ DNS for the domain is managed at Squarespace Domains. Nothing here depends on AW
 | `style.css` | All styles, including dark mode and print |
 | `site.js` | The one working tool on the home page: the manual-task cost calculator |
 | `labs/index.html` | Thompson SWE Labs: the products built on the Thompson SWE framework (Sale Light, Quant Lab, illumiscore) |
-| `labs/family-driver/` | Clickable demo of the family driver app. Runs in the browser only, no server. Unlisted and `noindex` during family review |
+| `labs/family-driver/` | Clickable demo of the car care app (garage, what is due, records, export). Runs in the browser; calls only NHTSA's free VIN and recall lookups. Unlisted and `noindex` during family review |
 | `fonts/` | Barlow and Barlow Condensed, self-hosted (SIL Open Font License, see `fonts/OFL.txt`) |
 | `img/og.png` | Social sharing card |
 | `sitemap.xml`, `robots.txt` | For search engines |

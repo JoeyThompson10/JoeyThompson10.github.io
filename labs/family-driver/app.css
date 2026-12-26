@@ -1,5 +1,5 @@
-/* Family driver demo. Same colors and type as thompsonswe.com.
-   The one loud thing is the road: 40 lane dashes, one per required hour. */
+/* Car care demo. Same colors and type as thompsonswe.com.
+   The one loud thing is the odometer, because every due date hangs off it. */
 
 @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("/fonts/barlow-400.woff2") format("woff2"); }
 @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-600.woff2") format("woff2"); }
@@ -19,7 +19,6 @@
   --bad: #b3261e;
   --road: #24303a;
   --day: #f2b705;
-  --night: #8fb8f0;
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
 }
@@ -70,10 +69,7 @@ a { color: var(--link); }
 /* Header */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 0; }
 .demo { font-size: .9375rem; color: var(--soft); }
-.who { display: flex; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
-.who button { border: 0; background: none; color: var(--ink); font: 600 .9375rem var(--body); min-height: 44px; padding: 0 .875rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.who button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
-.who button:focus-visible { outline-offset: -4px; }
+.pick { color: var(--ink); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 
 /* Layout */
 .stack { display: grid; gap: 1.5rem; }
@@ -92,15 +88,15 @@ a { color: var(--link); }
 .row { display: flex; gap: .75rem; flex-wrap: wrap; }
 .row > .btn, .row > .btn2 { flex: 1 1 9rem; }
 
-/* The road */
-.road { background: var(--road); color: #f6f7f5; border-radius: 10px; padding: 1.125rem 1rem 1.25rem; }
-.road .count { font: 600 3.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
-.road .of { font: 600 1.375rem/1 var(--display); }
-.lanes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1.125rem .5rem; margin: 1.25rem 0; }
-.lanes i { height: 7px; border-radius: 1px; --c: var(--day); background: linear-gradient(90deg, var(--c) var(--f), #ffffff2e var(--f)); }
-.lanes i.n { --c: var(--night); box-shadow: 0 0 0 1px #8fb8f099; }
-.key { display: flex; flex-wrap: wrap; gap: .375rem 1.5rem; }
-.key span::before { content: ""; display: inline-block; width: 18px; height: 7px; border-radius: 1px; margin-right: .5rem; vertical-align: middle; background: var(--c); }
+/* Odometer panel */
+.dash { background: var(--road); color: #f6f7f5; border-radius: 10px; padding: 1.125rem 1rem; display: grid; gap: .875rem; }
+.dash h1 { font-size: 1.75rem; }
+.odo { display: flex; gap: 3px; align-items: center; font: 600 2.25rem/1 var(--display); }
+.odo i { font-style: normal; width: 1.75rem; padding: .3125rem 0; text-align: center; border-radius: 3px; background: linear-gradient(#000a, #ffffff1f 50%, #000a); }
+.odo i:last-of-type { background: linear-gradient(#0000004d, #0000 50%, #0000004d), var(--day); color: #14212b; }
+.odo span { font-size: 1.25rem; margin-left: .5rem; }
+.dash button { color: #f6f7f5; padding: 0; }
+.dash button:focus-visible { outline-color: var(--day); }
 
 /* Lists */
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -108,11 +104,15 @@ a { color: var(--link); }
 .list li > * { min-width: 0; overflow-wrap: anywhere; }
 .list .end { text-align: right; flex: none; }
 .carlink { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--ink); text-decoration: none; }
-.clock { font: 600 3.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+details summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.list li.block { display: block; }
+.vin { text-transform: uppercase; letter-spacing: .04em; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.stats b { display: block; font: 600 1.75rem/1.1 var(--display); }
 
 /* Tabs */
 #tabs { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--paper); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
-#tabs a { flex: 0 1 12rem; text-align: center; padding: 1rem .5rem .875rem; color: var(--soft); text-decoration: none; font-weight: 600; border-top: 3px solid transparent; margin-top: -1px; }
+#tabs a { flex: 1 1 0; max-width: 10rem; text-align: center; padding: 1rem .125rem .875rem; white-space: nowrap; color: var(--soft); text-decoration: none; font-weight: 600; border-top: 3px solid transparent; margin-top: -1px; }
 #tabs a[aria-current] { color: var(--ink); border-top-color: var(--day); }
 #tabs a:focus-visible { outline-offset: -4px; }
 .solo #tabs { display: none; }
@@ -140,3 +140,8 @@ input[type=file]:focus-visible + label { outline: 3px solid var(--link); outline
 
 #toast { position: fixed; left: 50%; bottom: calc(5.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem); background: var(--ink); color: var(--floor); border-radius: 8px; padding: .75rem 1rem; font-weight: 600; }
 #toast:empty { display: none; }
+
+button.carlink { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+button.carlink span span, button.carlink b { display: block; }
+button.carlink b { font: 600 1.5rem/1.15 var(--display); margin-bottom: .25rem; }
+button:disabled { opacity: .7; }
