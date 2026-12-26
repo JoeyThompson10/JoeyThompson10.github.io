@@ -416,7 +416,7 @@ async function readPhoto(blob, kind) {
   form.append('file', blob);
   if (!(await fetch(job.upload.url, { method: 'POST', body: form, signal: AbortSignal.timeout(45000) })).ok) throw new Error('upload failed');
   await ask(`/jobs/${job.id}/ready`, {});
-  for (const end = Date.now() + 60000; Date.now() < end;) {
+  for (const end = Date.now() + (kind === 'light' ? 100000 : 60000); Date.now() < end;) {
     await pause(1200);
     const now = await ask(`/jobs/${job.id}`);
     if (now.status === 'done') return now.fields;
@@ -430,11 +430,11 @@ async function onPhoto(file, kind) {
     odometer: milesForm,
     receipt: f => receiptForm('photo', f),
     estimate: f => quoteForm(f, true),
-    light: f => (f.lights || []).some(k => LIGHTS[k]) ? lightResult(f.lights, true) : lightPick(f.note || 'No light was clear in that photo. Try closer, or tap the matching picture.'),
+    light: f => (f.lights || []).some(k => LIGHTS[k]) ? lightResult(f.lights, true) : lightPick(f.note || 'The app couldn’t read a light clearly in that photo. That doesn’t mean the car is fine. If a light is on, tap the matching picture, or call a shop.'),
   }[kind];
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoUrl = URL.createObjectURL(file);
-  open('Reading your photo…', `<img class="shot" alt="Your photo" src="${photoUrl}"><p role="status">This usually takes a few seconds.</p>`, '', () => false);
+  open('Reading your photo…', `<img class="shot" alt="Your photo" src="${photoUrl}"><p role="status">${kind === 'light' ? 'This usually takes a few seconds, or up to a minute with several lights.' : 'This usually takes a few seconds.'}</p>`, '', () => false);
   let result;
   try {
     const fields = await readPhoto(await shrink(file), kind);
@@ -493,7 +493,7 @@ function quotePick() {
 
 function quoteForm(f = {}, photo = false) {
   const c = car(), text = f.text ?? writeLines((f.lines || []).filter(x => x && x.name));
-  open(photo ? 'Check the list' : 'The shop’s quote', `${photo ? `<img class="shot" alt="The quote" src="${photoUrl}"><p>${f.note || (text ? 'Here is what the app read. Fix anything that’s off.' : 'No jobs were clear in that photo, so please type them in.')}</p>` : ''}
+  open(photo ? 'Check the list' : 'The shop’s quote', `${photo ? `<img class="shot" alt="The quote" src="${photoUrl}"><p>${f.note || (text ? 'Here is what the app read. Check each job and price against the paper, and fix anything that’s off.' : 'No jobs were clear in that photo, so please type them in.')}</p>` : ''}
     <label class="f">Jobs, one per line, with the price at the end<textarea name="lines" rows="7" required placeholder="Oil change 79.99&#10;Brake pads 240">${esc(text)}</textarea></label>
     ${field('Shop (optional)', 'shop', f.shop || '', 'maxlength="50" autocomplete="off"')}
     <p class="bad" id="quoteErr" role="alert"></p>`, 'Check it', fd => {
@@ -513,7 +513,7 @@ function lightPick(note = '') {
 
 function lightResult(keys, photo) {
   const order = ['stop', 'soon', 'fine'], found = keys.filter(k => LIGHTS[k]).sort((a, b) => order.indexOf(LIGHTS[a].tone) - order.indexOf(LIGHTS[b].tone));
-  open(found.length > 1 ? `${found.length} lights are on` : LIGHTS[found[0]].name, `${photo ? `<img class="shot" alt="Your dashboard" src="${photoUrl}"><p>The app may have missed or mixed up a light. Make sure each picture below matches yours.</p>` : ''}
+  open(found.length > 1 ? `${found.length} lights are on` : LIGHTS[found[0]].name, `${photo ? `<img class="shot" alt="Your dashboard" src="${photoUrl}"><p>The app can miss a light or mix two up. Compare these with your dashboard, and look up any it left out.</p>` : ''}
     ${found.map(k => { const x = LIGHTS[k]; return `<section class="lit ${x.tone}"><div class="face">${lamp(k)}<div>${found.length > 1 ? `<span>${x.name}</span>` : ''}<h3>${x.go}</h3></div></div><p>${x.what}</p><p><b>What to do:</b> ${x.act}</p></section>`; }).join('')}
     <p class="soft small">Light meanings vary a little by car. Your owner’s manual has the exact list.</p>
     ${found.includes('engine') ? '<button type="button" class="btn2 wide" data-do="toCode">I have the code</button>' : ''}
