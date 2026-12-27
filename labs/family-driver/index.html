@@ -4,39 +4,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Car care has moved | Thompson SWE Labs</title>
+  <title>Car care</title>
+  <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
+  <!-- The new address checks that a hand-over came from this site, so the origin has to be sent. -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="canonical" href="https://car.thompsonswe.com/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=6">
+  <!-- Goes straight to the new address, showing nothing on the way. Cars saved here live in this browser, for this address
+       only, so they travel in the part of the link after the #, which browsers never send to a server. The copy here is left
+       alone, and the new address skips cars it has already been given. Everything is inline so there is nothing to wait for. -->
+  <script>
+    (async () => {
+      const NEW = 'https://car.thompsonswe.com/';
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('car-care-demo-v1')); } catch { /* nothing readable to bring */ }
+      if (!saved?.cars?.length && !saved?.shops?.length) { location.replace(NEW); return; }
+      try {
+        // Same format as pack() in share.js: "z" marks compressed data, "j" plain.
+        let bytes = new TextEncoder().encode(JSON.stringify(saved)), mark = 'j';
+        if ('CompressionStream' in window) {
+          bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+          mark = 'z';
+        }
+        let text = '';
+        for (const b of bytes) text += String.fromCharCode(b);
+        location.replace(`${NEW}#from=${mark}${btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`);
+      } catch {
+        // The one time this page speaks: leaving without the cars would look like they were lost.
+        const say = () => { document.getElementById('stuck').hidden = false; };
+        if (document.readyState === 'loading') addEventListener('DOMContentLoaded', say); else say();
+      }
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=https://car.thompsonswe.com/"></noscript>
 </head>
 
 <body>
-  <main id="main">
-    <h1>Car care has moved</h1>
-    <p id="say">Taking you and your cars to car.thompsonswe.com.</p>
-    <p><a id="go" class="btn" href="https://car.thompsonswe.com/">Open Car care</a></p>
-  </main>
-  <!-- Cars saved here live in this browser, for this address only. They travel to the new address in the part of the link
-       after the #, which browsers never send to a server. The copy here is left alone. -->
-  <script type="module">
-    import { pack } from './share.js';
-    const NEW = 'https://car.thompsonswe.com/';
-    const go = document.getElementById('go');
-    const say = document.getElementById('say');
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('car-care-demo-v1')); } catch { /* nothing readable to bring */ }
-    let ready = true;
-    if (saved?.cars?.length || saved?.shops?.length) {
-      try { go.href = `${NEW}#from=${await pack(saved)}`; } catch {
-        ready = false;
-        say.textContent = 'Your cars are still saved on this device, but they couldn’t be brought along. Please tell Joey before you start over.';
-      }
-    }
-    if (ready && navigator.onLine) location.replace(go.href);
-    else if (ready) say.textContent = 'You’re offline. Your cars are safe on this device. Tap the button when you have a signal.';
-  </script>
-  <noscript>Turn on JavaScript to bring your cars along.</noscript>
+  <p id="stuck" hidden>Your cars are still saved on this device, but they couldn’t be brought along. Please tell Joey before you start over. <a href="https://car.thompsonswe.com/">Open Car care</a></p>
 </body>
 
 </html>
