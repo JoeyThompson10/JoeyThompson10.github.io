@@ -8,7 +8,7 @@ import { MOST, blank, clean, partIds, photoIds } from './clean.js';
 import { FEEDBACK } from './config.js';
 import { SAVED, connect } from './account.js';
 import { due as dueFor, ending, tasksFor } from './due.js';
-import { sendFeedback } from './feedback.js';
+import { cameBack, comeBack, sendFeedback } from './feedback.js';
 import { merge, same } from './merge.js';
 import { PART, fileName, isPdf, isTooBig } from './originals.js';
 import { pdf } from './pdf.js';
@@ -571,6 +571,8 @@ async function onBackup(file) {
 
 /* ---------- Account ---------- */
 
+function startSignIn() { account.signIn().catch(() => toast('Sign-in didn’t start. Please try again.')); }
+function feedbackSheet() { sendFeedback({ open, sheet, field, toast, me: account.me, google: GOOGLE }); }
 function signInSheet() {
   open('Keep your home safe', `<p>Sign in and your home is saved to your account, on every device you use. It’s the same sign-in as Car care.</p>${state.homes.length ? `<p><b>${esc(list(state.homes.map(h => h.nick)))}</b> will be added to your account.</p>` : ''}<button type="button" class="google" data-do="signIn">${GOOGLE}Continue with Google</button><p class="soft small">Your homes are kept apart from your cars. Nobody else can see them.</p>`, '', () => false, 'Not now');
 }
@@ -586,7 +588,7 @@ const drop = (key, name) => el => { const x = byId(home()[key], el); sure(`Remov
 const actions = {
   close() { sheet.close(); },
   signInSheet, account: accountSheet,
-  signIn() { account.signIn().catch(() => toast('Sign-in didn’t start. Please try again.')); },
+  signIn: startSignIn,
   async signOut() { if (!(await account.signOut())) sure('Sign out anyway?', 'Your latest changes haven’t reached your account. Signing out clears them from this device.', 'Sign out anyway', () => { account.signOut(true); }); },
   erase() { sure('Delete your homes?', 'Every home, record and photo here is deleted from your account and from this device. Your cars in Car care stay.', 'Delete them', () => { account.erase().catch(() => toast('That didn’t go through. Please try again.')); }); },
   pick(el) { state.current = el.dataset.id; commit(); scrollTo(0, 0); },
@@ -607,7 +609,7 @@ const actions = {
   addDamage() { if (home().damage.length < MOST.damage) damageForm(); else toast(`That’s the most one home can hold, ${MOST.damage}.`); }, editDamage(el) { damageForm(byId(home().damage, el)); }, dropDamage: drop('damage', () => 'this damage'),
   backup() { backupSheet(); }, loadBackup() { backupPick(); }, saveBackup() { const f = copyFile('application/json'); download(f, f.name, 'Saved. Look in Downloads or Files.'); },
   shareBackup() { navigator.share({ files: [copyFile('text/plain')], title: 'My home' }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save it on this device instead.'); }); },
-  feedback() { sendFeedback({ open, sheet, field, toast, me: account.me }); },
+  feedback: feedbackSheet, feedbackSignIn() { comeBack(); startSignIn(); },
   editRecord(el) { recordForm({}, byId(home().records, el)); }, dropRecord: drop('records', work),
   addPaper() { if (home().papers.length < MOST.papers) paperForm(); else toast(`That’s the most one home can hold, ${MOST.papers}.`); }, editPaper(el) { paperForm(byId(home().papers, el)); }, dropPaper: drop('papers', p => p.name),
   addPro() { if (state.pros.length < MOST.pros) proForm(); else toast(`That’s the most you can save, ${MOST.pros}.`); }, editPro(el) { const p = byId(state.pros, el); proForm(p, p); },
@@ -673,5 +675,6 @@ function accountChanged(message) {
 }
 const account = connect({ saved: () => state, replace, busy: () => sheet.open, changed: accountChanged });
 render();
-account.start().catch(() => { /* the app works on this device without it */ });
+account.start().catch(() => { /* the app works on this device without it */ })
+  .then(() => { if (cameBack() && FEEDBACK && !sheet.open) feedbackSheet(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });

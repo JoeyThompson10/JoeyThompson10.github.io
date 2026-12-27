@@ -3,7 +3,7 @@ import { API } from './config.js';
 import { ASKS, BACK, FEEDBACK_MOST, KINDS, MATTERS, OFTEN, PARTS, answersFor } from './questions.js';
 import { $, esc } from './util.js';
 
-const DRAFT = 'home-care-feedback', MAIL = 'joey@thompsonswe.com';
+const DRAFT = 'home-care-feedback', BACK_TO_IT = 'home-care-feedback-open', MAIL = 'joey@thompsonswe.com';
 const readDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { return {}; } };
 const keepDraft = d => { try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT); } catch { /* no room: the form still works */ } };
 
@@ -15,9 +15,23 @@ function deviceName() {
   return `${what}${browser && `, ${browser}`}${matchMedia('(display-mode: standalone)').matches ? ', from the home screen' : ''}`;
 }
 
-/* app: { open, sheet, field, toast, me }. me: { name, email } of someone signed in, or null. */
-export function sendFeedback({ open, sheet, field, toast, me }) {
-  let d = readDraft();
+// What was typed, for whoever is signed in now. Blanks left before signing in don't hide their name and email, and one person's
+// name never shows up in another's form.
+function draftFor(who) {
+  const d = readDraft(), by = d.by || '';
+  if (by !== who) for (const k of ['name', 'reply', 'wantsReply']) if (by || !d[k]) delete d[k];
+  return { ...d, by: who };
+}
+
+// Signing in leaves the page. The form opens again afterwards, with what was typed.
+export const comeBack = () => { try { sessionStorage.setItem(BACK_TO_IT, '1'); } catch { /* the draft is still kept */ } };
+export function cameBack() {
+  try { const was = sessionStorage.getItem(BACK_TO_IT); sessionStorage.removeItem(BACK_TO_IT); return Boolean(was); } catch { return false; }
+}
+
+/* app: { open, sheet, field, toast, me, google }. me: { name, email } of someone signed in, or null. google: the button's picture. */
+export function sendFeedback({ open, sheet, field, toast, me, google }) {
+  let d = draftFor(me?.email || '');
   const curly = t => esc(t.replace("'", '’')), optional = ' <span class="soft thin">(optional)</span>';
   const pills = (name, all, attrs = '') => `<div class="pills">${all.map(v => `<label><input type="radio" name="${name}" value="${esc(v)}" ${d[name] === v ? 'checked' : ''} ${attrs}><span>${curly(v)}</span></label>`).join('')}</div>`;
   const area = (label, name, eg = '') => `<label class="f"><span>${label}</span><textarea name="${name}" maxlength="${FEEDBACK_MOST}" ${eg ? `placeholder="${esc(eg)}"` : ''}>${esc(d[name] || '')}</textarea></label>`;
@@ -30,6 +44,7 @@ export function sendFeedback({ open, sheet, field, toast, me }) {
       ${a.matters ? `<fieldset><legend>How much does it matter to you?${optional}</legend>${pills('matters', MATTERS)}</fieldset>` : ''}
       <label class="f">Which part of the app?<select name="part"><option value="">Not sure</option>${PARTS.map(v => `<option value="${esc(v)}" ${d.part === v ? 'selected' : ''}>${curly(v)}</option>`).join('')}</select></label>
       ${a.back ? area(BACK + optional, 'back') : ''}
+      ${me ? '' : `<div class="tight"><p class="soft">Sign in and we’ll fill in your name and email. What you’ve typed stays here.</p><button type="button" class="google" data-do="feedbackSignIn">${google}Continue with Google</button></div>`}
       ${field(`<span>Your name${optional}</span>`, 'name', d.name ?? me?.name ?? '', 'maxlength="60" autocomplete="name"')}
       <div class="tight"><label class="opt"><input type="checkbox" name="wantsReply" ${reply ? 'checked' : ''}><span>${a.reply || 'It’s OK to email me about this'}</span></label>
         <div id="fbReply" ${reply ? '' : 'hidden'}>${field('Your email', 'reply', d.reply ?? me?.email ?? '', `type="email" maxlength="120" autocomplete="email" ${reply ? '' : 'disabled'}`)}</div></div>
