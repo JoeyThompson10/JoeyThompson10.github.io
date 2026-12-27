@@ -4,29 +4,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Car care demo | Thompson SWE Labs</title>
-  <meta name="description" content="A clickable demo: add your car, snap your receipts, see what is due in plain language, check a shop’s quote, and hand over a clean history when you sell.">
-  <!-- Early demo for family review. Remove noindex when it is ready to be found. -->
+  <title>Car care has moved | Thompson SWE Labs</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#10191f" media="(prefers-color-scheme: dark)">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="apple-mobile-web-app-title" content="Car care">
   <link rel="stylesheet" href="app.css?v=6">
 </head>
 
 <body>
-  <header id="top"></header>
-  <div id="hero"></div>
-  <main id="main" tabindex="-1"></main>
-  <nav id="tabs" aria-label="Main"></nav>
-  <dialog id="sheet"></dialog>
-  <div id="toast" role="status"></div>
-  <noscript>This demo needs JavaScript turned on.</noscript>
-  <script src="qrcode.js"></script>
-  <script type="module" src="main.js?v=8"></script>
+  <main id="main">
+    <h1>Car care has moved</h1>
+    <p id="say">Taking you and your cars to car.thompsonswe.com.</p>
+    <p><a id="go" class="btn" href="https://car.thompsonswe.com/">Open Car care</a></p>
+  </main>
+  <!-- Cars saved here live in this browser, for this address only. They travel to the new address in the part of the link
+       after the #, which browsers never send to a server. The copy here is left alone. -->
+  <script type="module">
+    import { pack } from './share.js';
+    const NEW = 'https://car.thompsonswe.com/';
+    const go = document.getElementById('go');
+    const say = document.getElementById('say');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('car-care-demo-v1')); } catch { /* nothing readable to bring */ }
+    let ready = true;
+    if (saved?.cars?.length || saved?.shops?.length) {
+      try { go.href = `${NEW}#from=${await pack(saved)}`; } catch {
+        ready = false;
+        say.textContent = 'Your cars are still saved on this device, but they couldn’t be brought along. Please tell Joey before you start over.';
+      }
+    }
+    if (ready && navigator.onLine) location.replace(go.href);
+    else if (ready) say.textContent = 'You’re offline. Your cars are safe on this device. Tap the button when you have a signal.';
+  </script>
+  <noscript>Turn on JavaScript to bring your cars along.</noscript>
 </body>
 
 </html>
