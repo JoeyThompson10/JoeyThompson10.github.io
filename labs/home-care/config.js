@@ -3,5 +3,5 @@
 export const SIGN_IN = 'https://thompsonswe-carcare.auth.us-east-1.amazoncognito.com';
 export const CLIENT = 'heq6jnbl7n4necf28bah8ag5r';
 export const API = 'https://mbo01aowsi.execute-api.us-east-1.amazonaws.com';
-export const FEEDBACK = false; // true once the API has its Jira key
+export const FEEDBACK = true; // false hides the feedback form
 export const HOME = `${location.origin}/labs/home-care/`;
