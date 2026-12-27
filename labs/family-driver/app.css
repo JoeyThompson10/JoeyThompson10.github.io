@@ -295,6 +295,8 @@ textarea { min-height: 5rem; resize: vertical; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .opt { display: flex; align-items: center; gap: .625rem; min-height: 44px; font-weight: 400; }
+.found { align-items: flex-start; padding-block: .5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .opt input { width: 22px; height: 22px; accent-color: var(--link); flex: none; margin: 0; }
 input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 input[type=file]:focus-visible + label { outline: 3px solid var(--link); outline-offset: 2px; }

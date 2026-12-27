@@ -20,13 +20,13 @@ try { state = JSON.parse(localStorage.getItem(KEY)) || state; localStorage.remov
 // Fill in what older saved data lacks.
 state.shops ||= [];
 const PAINT_KEYS = Object.keys(PAINTS);
-const fillIn = (c, i) => { c.log ||= [{ date: c.milesOn, miles: c.miles }]; c.renew ||= {}; c.look ||= { shape: 'sedan', paint: PAINT_KEYS[i % 3 === 0 ? 1 : i % 3 === 1 ? 0 : 5] }; return c; };
+const fillIn = (c, i) => { c.log ||= [{ date: c.milesOn, miles: c.miles }]; c.renew ||= {}; c.links ||= []; c.look ||= { shape: 'sedan', paint: PAINT_KEYS[i % 3 === 0 ? 1 : i % 3 === 1 ? 0 : 5] }; return c; };
 state.cars.forEach(fillIn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep going in memory */ } };
 const car = () => state.cars.find(c => c.id === state.current) || state.cars[0];
 
 const sampleCar = () => ({
-  id: id(), look: { shape: 'sedan', paint: 'blue' }, renew: { reg: ago(-19), ins: ago(-96) }, year: '2016', make: 'Honda', model: 'Civic', vin: '', electric: false, miles: 84210, milesOn: ago(41), log: [{ date: ago(41), miles: 84210 }], recalls: null, records: [
+  id: id(), look: { shape: 'sedan', paint: 'blue' }, renew: { reg: ago(-19), ins: ago(-96) }, links: [], year: '2016', make: 'Honda', model: 'Civic', vin: '', electric: false, miles: 84210, milesOn: ago(41), log: [{ date: ago(41), miles: 84210 }], recalls: null, records: [
     { id: id(), date: ago(205), miles: 78900, shop: 'Main Street Auto', total: 64.5, items: ['oil', 'rotate'] },
     { id: id(), date: ago(290), miles: 76400, shop: 'Done at home', total: 21.99, items: ['air'] },
     { id: id(), date: ago(300), miles: 76100, shop: 'Main Street Auto', total: 0, items: ['brakes'] },
@@ -245,9 +245,25 @@ function paintRecalls(c) {
 const sorted = c => [...c.records].sort((a, b) => b.date.localeCompare(a.date));
 const work = r => [...r.items.map(k => SERVICES[k].name), r.other].filter(Boolean).join(', '); // raw text: escape it in HTML
 
+/* A link the shop texted: the address, plus what the owner's screenshots of it said. */
+const CONDITION = { now: ['stop', 'Needs attention'], soon: ['soon', 'Watch it'], good: ['fine', 'Looks good'] };
+function linkCards(c) {
+  if (!c.links.length) return '';
+  return `<section class="tight"><h2>From the shop</h2><ul class="grid plainlist">${[...c.links].sort((a, b) => b.on.localeCompare(a.on)).map(x => {
+    const of = s => x.items.filter(i => i.status === s), key = esc(x.id), name = esc(x.shop);
+    return `<li class="card tight"><div><h3>${name}</h3><p class="soft small num">Sent ${nice(x.on)}</p></div>
+      ${x.items.length ? `<div class="chips">${Object.entries(CONDITION).filter(([k]) => of(k).length).map(([k, [tone, label]]) => chip(tone, `${of(k).length} ${label.toLowerCase()}`)).join('')}</div>
+      <details><summary>What the shop found</summary><ul class="list">${['now', 'soon', 'good', null].flatMap(of).map(i => `<li><b>${esc(i.name)}</b>${i.status ? ` ${chip(...CONDITION[i.status])}` : ''}${i.note ? `<p class="small">${esc(i.note)}</p>` : ''}</li>`).join('')}</ul></details>`
+        : '<p class="small">Only the link is saved so far. Shops’ links stop working after a while, so add screenshots to keep what it says.</p>'}
+      <div class="row"><a class="btn2" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a><button class="btn2" data-do="linkShots" data-id="${key}">Add screenshots</button></div>
+      <div class="links">${of('now').length + of('soon').length ? `<button class="plain small" data-do="linkQuote" data-id="${key}">Get a second opinion</button>` : ''}<button class="plain small" data-do="removeLink" data-id="${key}" aria-label="Remove the link from ${name}, ${nice(x.on)}">Remove</button></div></li>`;
+  }).join('')}</ul></section>`;
+}
+
 function recordsScreen(c) {
   const recs = sorted(c), spent = recs.reduce((t, r) => t + (r.total || 0), 0);
-  return `<div class="stack"><div class="head"><h1>Records</h1><button class="btn" data-do="receipt">${icon('camera')}Add a receipt</button></div>
+  return `<div class="stack"><div class="head"><h1>Records</h1><div class="row"><button class="btn" data-do="receipt">${icon('camera')}Add a receipt</button><button class="btn2" data-do="addLink">Add a shop link</button></div></div>
+    ${linkCards(c)}
     ${recs.length ? `<div class="card stats num"><p><b>${recs.length}</b>${recs.length === 1 ? 'record' : 'records'}</p><p><b>${money(Math.round(spent))}</b>spent on care</p><p><b>${day(recs.at(-1).date).getFullYear()}</b>first record</p></div>
     <ol class="timeline">${recs.map(r => `<li><span class="tile">${icon(r.items[0] || 'repair')}</span><div class="card"><div class="head top"><h3>${esc(work(r))}</h3><b class="num">${r.total ? money(r.total) : 'No cost'}</b></div><p class="soft small num">${nice(r.date)} at ${num(r.miles)} miles, ${esc(r.shop)}</p><button class="plain small" data-do="removeRecord" data-id="${esc(r.id)}" aria-label="Remove ${esc(work(r))}, ${nice(r.date)}">Remove</button></div></li>`).join('')}</ol>` : `<div class="card empty">${carPic(c)}<p>No records yet. Even one old receipt helps the app work out what’s due.</p></div>`}</div>`;
 }
@@ -329,7 +345,7 @@ function confirmCar(found) {
   open(found ? 'Is this your car?' : 'Tell us about your car', `${body}${field('Mileage now', 'miles', '', MILES)}
     ${state.zip ? '' : `${field('Home ZIP code', 'zip', '', 'required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" title="Five digits" autocomplete="off"')}<p class="soft small">The ZIP code is only for weather. Heat and road salt change what a car needs.</p>`}`, 'Add this car', fd => {
     const b = found || { vin: '', year: fd.get('year'), make: fd.get('make').trim(), model: fd.get('model').trim(), electric: !!fd.get('electric') };
-    const c = { id: id(), vin: b.vin, year: b.year, make: b.make, model: b.model, electric: b.electric, look: { shape: b.shape || 'sedan', paint: PAINT_KEYS[state.cars.length % 3 === 0 ? 1 : state.cars.length % 3 === 1 ? 0 : 5] }, renew: {}, miles: Number(fd.get('miles')), milesOn: iso(new Date()), log: [{ date: iso(new Date()), miles: Number(fd.get('miles')) }], recalls: null, records: [] };
+    const c = { id: id(), vin: b.vin, year: b.year, make: b.make, model: b.model, electric: b.electric, look: { shape: b.shape || 'sedan', paint: PAINT_KEYS[state.cars.length % 3 === 0 ? 1 : state.cars.length % 3 === 1 ? 0 : 5] }, renew: {}, links: [], miles: Number(fd.get('miles')), milesOn: iso(new Date()), log: [{ date: iso(new Date()), miles: Number(fd.get('miles')) }], recalls: null, records: [] };
     if (fd.get('zip')) state.zip = fd.get('zip');
     state.cars.push(c); state.current = c.id; save(); go('due'); toast('Car added.');
   });
@@ -430,6 +446,7 @@ async function onPhoto(file, kind) {
     odometer: milesForm,
     receipt: f => receiptForm('photo', f),
     estimate: f => quoteForm(f, true),
+    inspection: inspectionForm,
     light: f => (f.lights || []).some(k => LIGHTS[k]) ? lightResult(f.lights, true) : lightPick(f.note || 'The app couldn’t read a light clearly in that photo. That doesn’t mean the car is fine. If a light is on, tap the matching picture, or call a shop.'),
   }[kind];
   if (photoUrl) URL.revokeObjectURL(photoUrl);
@@ -438,8 +455,8 @@ async function onPhoto(file, kind) {
   let result;
   try {
     const fields = await readPhoto(await shrink(file), kind);
-    result = fields || { note: kind === 'light' ? 'Photo reading is off right now, so please tap the matching picture.' : 'Photo reading is off right now, so please type this one in.' };
-  } catch { result = { note: `That photo couldn’t be read. Try a sharper one, or ${kind === 'light' ? 'tap the matching picture' : 'type it in'}.` }; }
+    result = fields || { note: kind === 'light' ? 'Photo reading is off right now, so please tap the matching picture.' : kind === 'inspection' ? 'Photo reading is off right now. Keep your screenshots and add them later.' : 'Photo reading is off right now, so please type this one in.' };
+  } catch { result = { note: `That photo couldn’t be read. Try a sharper one, or ${{ light: 'tap the matching picture', inspection: 'keep your screenshot and add it later' }[kind] || 'type it in'}.` }; }
   if (run === scan && sheet.open) show(result);
 }
 
@@ -455,6 +472,59 @@ function receiptPick() {
     ${photoInput('receipt', 'Take or choose a photo', 'btn')}
     <button type="button" class="btn2 wide" data-do="useSample">Try it with a sample receipt</button>
     <button type="button" class="btn2 wide" data-do="manual">No receipt, I’ll type it in</button>`, '', () => false);
+}
+
+/* ---------- Links from the shop ----------
+   The app only saves the address. It can't read the page itself: shop software blocks other
+   sites and bars automated reading, so the owner opens it and adds screenshots. */
+
+// Finds the link, and the shop's name when the text says "your inspection from ...".
+function readMessage(text) {
+  const raw = text.match(/https?:\/\/[^\s<>"]+/i)?.[0] || text.match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<>"]+/i)?.[0];
+  let url = '';
+  try { if (raw) url = new URL(/^https?:/i.test(raw) ? raw.replace(/[.,!?)]+$/, '') : `https://${raw.replace(/[.,!?)]+$/, '')}`).href; } catch { /* not a link */ }
+  const shop = text.replace(raw || '', '\n').match(/\bfrom\s+([^\n:!?]{2,50}?)\s*(?:[:!?\n.]|$)/i)?.[1] || '';
+  return { url: url.length <= 500 ? url : '', shop: shop === shop.toUpperCase() ? shop.toLowerCase().replace(/(^|[\s-])\w/g, x => x.toUpperCase()) : shop };
+}
+
+function linkForm() {
+  const c = car(), today = iso(new Date());
+  open('Add a shop link', `<p>Did the shop text you a link to an inspection, estimate or invoice? Paste the link, or the whole message.</p>
+    <label class="f">Link or message<textarea name="msg" rows="4" required maxlength="2000" autocapitalize="none"></textarea></label>
+    <div class="two">${field('Shop', 'shop', '', 'required maxlength="50" autocomplete="off"')}${field('Date sent', 'on', today, `type="date" required max="${today}"`)}</div>
+    <p class="bad" id="linkErr" role="alert"></p><p class="soft small">Anyone who has the link can open it, so it stays in this browser and is left off your for-sale page.</p>`, 'Save the link', fd => {
+    const { url } = readMessage(fd.get('msg'));
+    if (!url) { $('#linkErr').textContent = 'There’s no link in that. It should start with https://.'; return false; }
+    const x = c.links.find(l => l.url === url) || { id: id(), url, items: [] };
+    Object.assign(x, { shop: fd.get('shop').trim(), on: fd.get('on') });
+    c.links = [...c.links.filter(l => l !== x), x];
+    save(); render(); linkShots(x);
+    return false;
+  });
+  const form = sheet.querySelector('form');
+  form.msg.addEventListener('input', () => { const { shop } = readMessage(form.msg.value); if (shop) form.shop.value = shop; $('#linkErr').textContent = ''; });
+}
+
+let shotsFor = null; // the link that the next screenshot belongs to
+function linkShots(x, note = '') {
+  shotsFor = x.id;
+  open('Keep what it says', `${note ? `<p><b>${note}</b></p>` : '<p><b>The link is saved.</b> Shops’ links stop working after a while, so keep a copy now.</p>'}
+    <ol class="steps"><li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a> and take a screenshot. Scroll and take more if it’s long.</li><li>Come back and add them here, one at a time.</li></ol>
+    ${photoInput('inspection', 'Add a screenshot', 'btn')}`, '', () => false, x.items.length ? 'Done' : 'Later');
+}
+
+function inspectionForm(f) {
+  const x = car().links.find(l => l.id === shotsFor), found = (f.items || []).filter(i => i && i.name);
+  if (!x) { sheet.close(); return; }
+  if (!found.length) { linkShots(x, f.note || 'No inspection items were clear in that picture. Try another one.'); return; }
+  open('Check what it read', `<img class="shot" alt="Your screenshot" src="${photoUrl}"><p>Compare these with the screenshot. Untick anything that’s wrong.</p>
+    <fieldset><legend>${plural(found.length, 'item')}</legend>${found.map((i, n) => `<label class="opt found"><input type="checkbox" name="keep" value="${n}" checked><span>${esc(i.name)} ${i.status ? chip(...CONDITION[i.status]) : ''}${i.note ? `<br><span class="soft small">${esc(i.note)}</span>` : ''}</span></label>`).join('')}</fieldset>`, 'Keep these', fd => {
+    const kept = fd.getAll('keep').map(n => found[n]).map(({ name, status, note }) => ({ name, status: status || null, note: note || '' }));
+    const same = a => b => a.name.toLowerCase() === b.name.toLowerCase();
+    x.items = [...x.items.filter(i => !kept.some(same(i))), ...kept].slice(0, 200); // screenshots often overlap
+    save(); render(); linkShots(x, `${plural(x.items.length, 'item')} saved from this link.`);
+    return false;
+  });
 }
 
 function receiptForm(kind, f = {}) {
@@ -605,6 +675,7 @@ function fromBackup(raw) {
     ...(Array.isArray(c.log) && { log: arr(c.log, 500).filter(p => isDate(p.date)).map(p => ({ date: p.date, miles: miles(p.miles) })) }),
     records: arr(c.records, 1000).map(r => ({ id: id(), date: date(r.date), miles: miles(r.miles), shop: text(r.shop, 50), total: cash(r.total), items: (Array.isArray(r.items) ? r.items : []).filter(k => Object.hasOwn(SERVICES, k)), other: text(r.other, 60) })).filter(r => r.items.length || r.other),
     renew: Object.fromEntries(Object.keys(RENEWALS).filter(k => isDate(c.renew?.[k])).map(k => [k, c.renew[k]])),
+    links: arr(c.links, 200).filter(x => /^https?:\/\//i.test(x.url) && x.url.length <= 500 && isDate(x.on)).map(x => ({ id: id(), url: x.url, shop: text(x.shop, 50) || 'Shop', on: x.on, items: arr(x.items, 200).filter(i => text(i.name, 60)).map(i => ({ name: text(i.name, 60), status: Object.hasOwn(CONDITION, i.status) ? i.status : null, note: text(i.note, 120) })) })),
     look: { shape: Object.hasOwn(SHAPES, c.look?.shape) ? c.look.shape : 'sedan', paint: Object.hasOwn(PAINTS, c.look?.paint) ? c.look.paint : 'blue' },
     ...(c.quote && isDate(c.quote.on) && arr(c.quote.lines, 20).length && { quote: { on: c.quote.on, shop: text(c.quote.shop, 50), lines: arr(c.quote.lines, 20).map(x => ({ name: text(x.name, 60), price: Number.isFinite(x.price) ? x.price : null })).filter(x => x.name) } }),
   }, i));
@@ -741,6 +812,10 @@ const actions = {
   shops() { sheet.close(); go('garage'); },
   sell: sellForm,
   copyLink() { copy(saleLink, 'Link copied.'); },
+  addLink: linkForm,
+  linkShots(el) { linkShots(car().links.find(x => x.id === el.dataset.id), 'Add what the shop’s page says.'); },
+  linkQuote(el) { const x = car().links.find(l => l.id === el.dataset.id); quoteForm({ shop: x.shop, lines: x.items.filter(i => i.status === 'now' || i.status === 'soon').slice(0, 20).map(i => ({ name: i.name, price: null })) }); },
+  removeLink(el) { const c = car(), x = c.links.find(l => l.id === el.dataset.id); open('Remove this link?', `<p>${esc(x.shop)}, ${nice(x.on)}. What you saved from it goes too. This can’t be undone.</p>`, 'Remove it', () => { c.links = c.links.filter(l => l !== x); commit('Link removed.'); }); },
   receipt: receiptPick,
   useSample() { receiptForm('sample'); },
   manual() { receiptForm('manual'); },
