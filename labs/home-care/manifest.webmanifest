@@ -1,0 +1,16 @@
+{
+  "name": "Home care",
+  "short_name": "Home care",
+  "description": "What your home needs, and when, in plain language.",
+  "id": "/labs/home-care/",
+  "start_url": "/labs/home-care/",
+  "scope": "/labs/home-care/",
+  "display": "standalone",
+  "background_color": "#3b454c",
+  "theme_color": "#3b454c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
