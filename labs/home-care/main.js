@@ -9,6 +9,7 @@ import { FEEDBACK } from './config.js';
 import { SAVED, connect } from './account.js';
 import { due as dueFor, ending, tasksFor } from './due.js';
 import { cameBack, comeBack, sendFeedback } from './feedback.js';
+import { readCard, writeCard } from './card.js';
 import { merge, same } from './merge.js';
 import { PART, fileName, isPdf, isTooBig } from './originals.js';
 import { pdf } from './pdf.js';
@@ -35,6 +36,14 @@ const field = (label, name, value = '', attrs = '') => `<label class="f">${label
 const select = (label, name, options, value) => `<label class="f">${label}<select name="${name}">${Object.entries(options).map(([k, v]) => `<option value="${esc(k)}" ${String(value) === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
 const area = (label, name, value = '', max = 300) => `<label class="f">${label}<textarea name="${name}" maxlength="${max}">${esc(value)}</textarea></label>`;
 const little = (what, text, more = '', label = '') => `<button type="button" class="plain small" data-do="${what}" ${more} ${label ? `aria-label="${esc(label)}"` : ''}>${text}</button>`;
+// A map search in the phone's own map app: Apple Maps on iPhone and iPad, whichever one is the default on Android. A computer gets a page.
+const onApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mapLink = (what, words, cls) => {
+  const q = encodeURIComponent(what);
+  if (onApple) return `<a class="${cls}" href="https://maps.apple.com/?q=${q}">${words}</a>`;
+  if (/Android/.test(navigator.userAgent)) return `<a class="${cls}" href="geo:0,0?q=${q}">${words}</a>`;
+  return away(`https://www.google.com/maps/search/?api=1&query=${q}`, words, cls);
+};
 const away = (url, words, cls = 'plain') => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${words}</a>`;
 
 const itemName = i => i.name || [i.brand, KINDS[i.kind].one].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase());
@@ -121,16 +130,16 @@ function recordsScreen(h) {
 // How to reach someone, here and when booking. text: the message to start a text with.
 function proCard(p, text = '') {
   const dial = t => t.replace(/[^\d+]/g, ''), tel = dial(p.phone), sms = dial(p.textPhone || p.phone);
-  return `<div><h3>${esc(p.name)}</h3><p class="soft small">${TRADES[p.trade]}</p></div>${p.note ? `<p class="small lines">${esc(p.note)}</p>` : ''}${p.hours ? `<p class="soft small">Hours: ${esc(p.hours)}</p>` : ''}${p.address ? `<p class="small">${away(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name}, ${p.address}`)}`, esc(p.address), '')}</p>` : ''}
+  return `<div><h3>${esc(p.name)}</h3>${p.trade === 'other' ? '' : `<p class="soft small">${TRADES[p.trade]}</p>`}</div>${p.note ? `<p class="small lines">${esc(p.note)}</p>` : ''}${p.hours ? `<p class="soft small">Hours: ${esc(p.hours)}</p>` : ''}${p.address ? `<p class="small">${mapLink(`${p.name}, ${p.address}`, esc(p.address), '')}</p>` : ''}
     ${tel || sms || p.site ? `<div class="row">${tel ? `<a class="btn" href="tel:${esc(tel)}">Call</a>` : ''}${sms ? `<a class="btn2" href="sms:${esc(sms)}${text ? `?&body=${encodeURIComponent(text)}` : ''}">Text</a>` : ''}${p.site ? away(p.site, 'Website', 'btn2') : ''}</div>` : ''}`;
 }
 
 function prosScreen() {
-  const near = k => away(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent({ electric: 'electrician', hvac: 'heating and cooling repair', roof: 'roofer', plumber: 'plumber' }[k])}`, TRADES[k], 'btn2');
+  const near = k => mapLink({ electric: 'electrician', hvac: 'heating and cooling repair', roof: 'roofer', plumber: 'plumber' }[k], TRADES[k], 'btn2');
   return `<div class="stack"><div class="head"><h1>My pros</h1><button class="btn" data-do="addPro">Add someone</button></div>
     ${state.pros.length ? `<div class="grid">${state.pros.map(p => `<div class="card tight">${proCard(p)}${links(p, p.name, { Edit: 'editPro', Share: 'sendPro', Remove: 'dropPro' })}</div>`).join('')}</div>`
     : `<div class="card empty">${icon('pros')}<p>Save the plumber you liked, so you’re not searching with water on the floor.</p></div>`}
-    <section class="tight"><h2>Don’t have one?</h2><p class="soft">These open a map search. We don’t earn anything from it.</p><div class="row">${['plumber', 'electric', 'hvac', 'roof'].map(near).join('')}</div></section></div>`;
+    <section class="tight"><h2>Don’t have one?</h2><p class="soft">These search in your maps app. We don’t earn anything from it.</p><div class="row">${['plumber', 'electric', 'hvac', 'roof'].map(near).join('')}</div></section></div>`;
 }
 
 const SCREENS = { home: homeScreen, due: dueScreen, records: recordsScreen, pros: prosScreen };
@@ -335,9 +344,10 @@ function paperForm(p = null) {
 // p: the one to edit, or null. then: what to do once it's saved, such as going back to booking.
 function proForm(from = {}, p = null, note = '', then = null) {
   open(p ? `Edit ${p.name}` : 'Save someone', `${note ? `<p>${note}</p>` : ''}
-    <div class="row">${canPick ? '<button type="button" class="btn2" data-do="pickContact">From my contacts</button>' : ''}<button type="button" class="btn2" data-do="pastePlace">Paste from maps</button></div>
+    <div class="row">${canPick ? '<button type="button" class="btn2" data-do="pickContact">From my contacts</button>' : '<input type="file" id="cardFile" accept=".vcf,text/vcard,text/x-vcard"><label for="cardFile" class="btn2">From a contact file</label>'}<button type="button" class="btn2" data-do="pastePlace">Paste from maps</button></div>
     <label class="f" id="pasteBox" hidden>Paste their details here<textarea name="place" rows="3" maxlength="5000" autocapitalize="none" autocomplete="off"></textarea></label><div id="proNote" role="status"></div>
-    ${field('Name', 'name', from.name, 'required maxlength="60" autocomplete="off"')}${select('What they do', 'trade', TRADES, from.trade || 'plumber')}
+    ${!canPick && onApple ? '<p class="soft small">To make a contact file: in Contacts, open the person, tap Share Contact, then Save to Files.</p>' : ''}
+    ${field('Name', 'name', from.name, 'required maxlength="60" autocomplete="off"')}${select('<span>What they do <span class="soft thin">(optional)</span></span>', 'trade', { other: 'Not listed, or not sure', ...Object.fromEntries(Object.entries(TRADES).filter(([k]) => k !== 'other')) }, from.trade || 'other')}
     <div class="two">${field('Phone', 'phone', from.phone, 'type="tel" maxlength="24" autocomplete="off"')}${field('Different number for texts', 'textPhone', from.textPhone, 'type="tel" maxlength="24" autocomplete="off"')}</div>
     ${field('Website or booking page', 'site', from.site, 'maxlength="200" inputmode="url" autocapitalize="none" autocomplete="off"')}
     <div class="two">${field('Hours', 'hours', from.hours, 'maxlength="60" autocomplete="off" placeholder="Mon to Fri, 8 to 5"')}${field('Address', 'address', from.address, 'maxlength="120" autocomplete="off"')}</div>
@@ -371,6 +381,15 @@ function fillPro(found) {
     el[k].value = el[k].dataset.filled = found[k];
     return true;
   });
+}
+function showContact(c) {
+  const put = fillPro({ ...c, phone: c.phones[0] });
+  $('#proNote').innerHTML = `<p>${put.length ? `${filled(put)} ` : ''}${c.phones.length ? 'Check it before you save.' : 'That contact has no phone number.'}</p>${c.phones.length > 1 ? `<p class="small">This contact has more than one number. Use a different one:</p><div class="links">${c.phones.map(t => little('usePhone', esc(t), `data-tel="${esc(t)}"`)).join('')}</div>` : ''}`;
+}
+async function onCard(file) {
+  const form = sheet.querySelector('form'), c = file.size < 5e6 ? readCard(await file.text().catch(() => '')) : null;
+  if (!form.isConnected) return;
+  if (c) showContact(c); else $('#proNote').innerHTML = '<p>That isn’t a contact file. It should end in .vcf.</p>';
 }
 const filled = got => `Filled in the ${list(got.map(k => PRO_FIELDS[k]))}.`;
 function fillPlace(text) {
@@ -490,11 +509,11 @@ const noteExtra = note => note ? [['note', 'My note', `Note: ${note}`, false]] :
 const proWords = p => [p.name, p.phone && `Phone: ${p.phone}`, p.textPhone && `Texts: ${p.textPhone}`, p.address, p.site, p.hours && `Hours: ${p.hours}`].filter(Boolean);
 
 // extras: [name, label, words, ticked], what the owner may add. Costs, serial numbers and private notes start unticked.
-async function shareSheet(heading, text, { extras = [], ids = [], docs = [] } = {}) {
+async function shareSheet(heading, text, { extras = [], ids = [], docs = [], more = '' } = {}) {
   const count = ids.length + docs.length, word = docs.length ? 'file' : 'photo';
   open(heading, `<p class="say lines" id="sendText"></p>
     ${extras.length || count ? `<fieldset><legend>Include</legend>${extras.map(([k, label, , on]) => `<label class="opt"><input type="checkbox" name="${k}" ${on ? 'checked' : ''}>${label}</label>`).join('')}${count ? `<label class="opt"><input type="checkbox" name="photos" checked>${plural(count, word)}</label>` : ''}</fieldset>` : ''}
-    <button type="button" class="btn wide" id="sendGo">Send it</button><div class="row"><a class="btn2" id="sendSms">Text</a><a class="btn2" id="sendMail">Email</a><button type="button" class="btn2" id="sendCopy">Copy</button></div>
+    <button type="button" class="btn wide" id="sendGo">Send it</button><div class="row"><a class="btn2" id="sendSms">Text</a><a class="btn2" id="sendMail">Email</a><button type="button" class="btn2" id="sendCopy">Copy</button></div>${more}
     <p class="soft small" id="sendNote" role="status"></p>`, '', () => false, 'Close');
   const form = sheet.querySelector('form'), go = $('#sendGo');
   let files = [], words = text;
@@ -528,7 +547,7 @@ const send = {
   paper(p) { shareSheet('Share this paper', [p.name, p.ends && `${p.ends < today() ? 'Ran out' : 'Runs out'} ${nice(p.ends)}`].filter(Boolean).join('\n'), { ...sendable(p), extras: noteExtra(p.note) }); },
   damage(d) { shareSheet('Share this damage', [`Damage on ${nice(d.date)}`, d.note].filter(Boolean).join('\n'), sendable(d)); },
   note(n) { shareSheet('Share this note', n.text); },
-  pro(p) { shareSheet(`Share ${p.name}`, [...proWords(p).slice(0, 1), TRADES[p.trade], ...proWords(p).slice(1)].join('\n'), { extras: noteExtra(p.note) }); },
+  pro(p) { shareSheet(`Share ${p.name}`, [...proWords(p).slice(0, 1), ...(p.trade === 'other' ? [] : [TRADES[p.trade]]), ...proWords(p).slice(1)].join('\n'), { extras: noteExtra(p.note), more: `<button type="button" class="btn2 wide" data-do="proCard" data-id="${esc(p.id)}">Send as a contact</button>` }); },
   item(i) { shareSheet(`Share the ${KINDS[i.kind].one}`, [itemName(i), i.brand && `Brand: ${i.brand}`, i.model && `Model: ${i.model}`, i.year && `Made in ${i.year}`, i.place && `Where: ${i.place}`].filter(Boolean).join('\n'), { ...sendable(i), extras: [...(i.serial ? [['serial', 'Serial number', `Serial number: ${i.serial}`, false]] : []), ...noteExtra(i.note)] }); },
 };
 
@@ -623,8 +642,12 @@ const actions = {
       [got] = await navigator.contacts.select(['name', 'tel', 'address'].filter(k => has.includes(k)));
     } catch { if (form.isConnected) $('#proNote').innerHTML = '<p>Your contacts didn’t open. You can type the details instead.</p>'; return; }
     if (!got || !form.isConnected) return; // closed without choosing
-    const c = readContact(got), put = fillPro({ ...c, phone: c.phones[0] });
-    $('#proNote').innerHTML = `<p>${put.length ? `${filled(put)} ` : ''}${c.phones.length ? 'Check it before you save.' : 'That contact has no phone number.'}</p>${c.phones.length > 1 ? `<p class="small">This contact has more than one number. Use a different one:</p><div class="links">${c.phones.map(t => little('usePhone', esc(t), `data-tel="${esc(t)}"`)).join('')}</div>` : ''}`;
+    showContact(readContact(got));
+  },
+  proCard(el) {
+    const p = byId(state.pros, el), file = new File([writeCard(p, p.trade === 'other' ? '' : TRADES[p.trade])], `${p.name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || 'contact'}.vcf`, { type: 'text/vcard' });
+    if (canSend([file])) navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') download(file, file.name, 'Saved. Look in Downloads or Files.'); });
+    else download(file, file.name, 'Saved. Look in Downloads or Files, then attach it to your message.');
   },
   usePhone(el) { const p = sheet.querySelector('form').elements.phone; p.value = p.dataset.filled = el.dataset.tel; toast('Number changed.'); },
   async pastePlace() {
@@ -656,7 +679,7 @@ document.addEventListener('change', e => {
   const files = [...(e.target.files || [])];
   if (!files.length) return;
   e.target.value = '';
-  if (e.target.id === 'scan') onScan(files[0]); else if (e.target.id === 'pics') addPics(files); else if (e.target.id === 'backup') onBackup(files[0]);
+  if (e.target.id === 'scan') onScan(files[0]); else if (e.target.id === 'pics') addPics(files); else if (e.target.id === 'cardFile') onCard(files[0]); else if (e.target.id === 'backup') onBackup(files[0]);
 });
 addEventListener('hashchange', () => { if (sheet.open) sheet.close(); render(); scrollTo(0, 0); });
 
