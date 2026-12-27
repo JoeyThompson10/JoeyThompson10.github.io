@@ -247,8 +247,8 @@ async function onScan(file) {
     note = e?.name === 'PasswordException' ? 'That PDF is locked with a password. Save a copy without one, or type it in.' : pics.length ? 'That one couldn’t be read, so please type it in. The photo is kept with it.' : 'That file couldn’t be opened. Try a photo of it, or type it in.';
   }
   if (mine !== opened || !sheet.open) return;
-  const blanks = f ? [!f.shop && 'company', !(f.date && f.date <= today()) && 'date', !f.total && 'total'].filter(Boolean) : [];
-  recordForm({ pro: f?.shop, date: f ? (f.date <= today() ? f.date : '') || '' : undefined, total: f?.total, other: f?.other, photos: pics, phone: f?.phone }, null, note || `Here is what the app read. Is it right?${blanks.length ? ` It couldn’t find the ${list(blanks)}.` : ''}`);
+  const blanks = f ? [!f.other && 'work that was done', !f.shop && 'company', !(f.date && f.date <= today()) && 'date', !f.total && 'total'].filter(Boolean) : [];
+  recordForm({ pro: f?.shop, date: f ? (f.date <= today() ? f.date : '') || '' : undefined, total: f?.total, other: f?.other, photos: pics, phone: f?.phone }, null, note || `Here is what the app read. Is it right? Check what was done most of all, and anything handwritten.${blanks.length ? ` It couldn’t find the ${list(blanks)}.` : ''}`);
 }
 
 function recordForm(f = {}, r = null, note = '') {
@@ -257,7 +257,7 @@ function recordForm(f = {}, r = null, note = '') {
     ${field('What was done?', 'other', from.other, 'maxlength="120" placeholder="Fixed the leak under the sink"')}
     <fieldset><legend>Was it any of these?</legend>${jobs.map(([k, t]) => `<label class="opt"><input type="checkbox" name="items" value="${k}" ${from.items?.includes(k) ? 'checked' : ''}>${t.name}</label>`).join('')}<p class="bad" id="need" role="alert"></p></fieldset>
     ${h.items.length ? select('What was it on?', 'part', { '': 'The house in general', ...Object.fromEntries(h.items.map(i => [i.id, itemName(i)])) }, from.part || '') : ''}
-    <div class="two">${field('Date', 'date', from.date ?? now, `type="date" required max="${now}"`)}${field('Total ($)', 'total', from.total || '', 'type="number" inputmode="decimal" min="0" max="9999999" step="0.01"')}</div>
+    <div class="two">${field('Date', 'date', from.date ?? now, `type="date" required max="${now}"`)}${field('Total ($)', 'total', from.total ? Number(from.total).toFixed(2) : '', 'type="number" inputmode="decimal" min="0" max="9999999" step="0.01"')}</div>
     ${field('Who did it?', 'pro', from.pro, 'maxlength="60" list="proNames" placeholder="Or: done myself"')}<datalist id="proNames">${state.pros.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
     ${area('Notes', 'note', from.note)}${picker('Add photos')}`, 'Save record', fd => {
     const items = fd.getAll('items'), other = fd.get('other').trim();
