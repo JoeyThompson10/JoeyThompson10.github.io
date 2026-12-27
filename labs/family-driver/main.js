@@ -6,6 +6,7 @@
 import { BASE, LIGHTS, RENEWALS, RISKS, SERVICES, STATES, lookUpCode, risksFor, stateOf } from './data.js?v=3';
 import { PAINTS, SHAPES, carArt, climateMap, icon, lamp, scene } from './art.js?v=3';
 import { readLines, review, writeLines } from './quote.js?v=3';
+import { MOST, pdfPages } from './pages.js?v=7';
 import { TOP, pack, qrSvg } from './share.js?v=3';
 import { $, addMonths, ago, day, esc, id, isDate, iso, list, money, nice, num, plural, since } from './util.js?v=3';
 
@@ -132,7 +133,8 @@ const chip = (tone, text) => `<span class="chip ${tone}">${text}</span>`;
 const land = () => { const r = risksFor(state.zip); return r.salt >= 2 ? 'snow' : r.heat >= 3 || r.sun >= 3 ? 'warm' : 'green'; };
 const carPic = c => `<svg class="carpic" viewBox="-6 -4 312 126" aria-hidden="true">${carArt(c.look)}</svg>`;
 const photoNote = '<p class="soft small">Your photo goes to Joey’s computer to be read, then it’s deleted. Any location saved in it is removed first.</p>';
-const photoInput = (kind, label, cls) => `<div><input type="file" id="photo" data-kind="${kind}" accept="image/*"><label for="photo" class="${cls} wide">${icon('camera')}${label}</label></div>${photoNote}`;
+const TAKES_PDF = ['inspection', 'estimate'];
+const photoInput = (kind, label, cls) => `<div><input type="file" id="photo" data-kind="${kind}" accept="image/*${TAKES_PDF.includes(kind) ? ',application/pdf,.pdf' : ''}"><label for="photo" class="${cls} wide">${icon('camera')}${label}</label></div>${TAKES_PDF.includes(kind) ? photoNote.replace('Your photo goes', 'Your photo or PDF goes') : photoNote}`;
 
 function addScreen() {
   const first = !state.cars.length;
@@ -255,15 +257,15 @@ function linkCards(c) {
     return `<li class="card tight"><div><h3>${name}</h3><p class="soft small num">Sent ${nice(x.on)}</p></div>
       ${x.items.length ? `<div class="chips">${Object.entries(CONDITION).filter(([k]) => of(k).length).map(([k, [tone, label]]) => chip(tone, `${of(k).length} ${label.toLowerCase()}`)).join('')}${of(null).length ? `<span class="chip unclear">${of(null).length} not clear</span>` : ''}</div>
       <details><summary>What the shop found</summary><ul class="list">${['now', 'soon', 'good', null].flatMap(of).map(i => `<li><b>${esc(i.name)}</b> ${condition(i.status)}${i.note ? `<p class="small">${esc(i.note)}</p>` : ''}</li>`).join('')}</ul></details>`
-        : '<p class="small">Only the link is saved so far. Shops’ links stop working after a while, so add screenshots to keep what it says.</p>'}
-      <div class="row"><a class="btn2" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a><button class="btn2" data-do="linkShots" data-id="${key}">Add screenshots</button></div>
-      <div class="links">${of('now').length + of('soon').length ? `<button class="plain small" data-do="linkQuote" data-id="${key}">Get a second opinion</button>` : ''}<button class="plain small" data-do="removeLink" data-id="${key}" aria-label="Remove the link from ${name}, ${nice(x.on)}">Remove</button></div></li>`;
+        : `<p class="small">${x.url ? 'Only the link is saved so far. Shops’ links stop working after a while, so add a PDF or screenshots to keep what it says.' : 'Add the PDF or screenshots, and the app lists what the shop found.'}</p>`}
+      <div class="row">${x.url ? `<a class="btn2" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a>` : ''}<button class="btn2" data-do="linkShots" data-id="${key}">Add pages</button></div>
+      <div class="links">${of('now').length + of('soon').length ? `<button class="plain small" data-do="linkQuote" data-id="${key}">Get a second opinion</button>` : ''}<button class="plain small" data-do="removeLink" data-id="${key}" aria-label="Remove the report from ${name}, ${nice(x.on)}">Remove</button></div></li>`;
   }).join('')}</ul></section>`;
 }
 
 function recordsScreen(c) {
   const recs = sorted(c), spent = recs.reduce((t, r) => t + (r.total || 0), 0);
-  return `<div class="stack"><div class="head"><h1>Records</h1><div class="row"><button class="btn" data-do="receipt">${icon('camera')}Add a receipt</button><button class="btn2" data-do="addLink">Add a shop link</button></div></div>
+  return `<div class="stack"><div class="head"><h1>Records</h1><div class="row"><button class="btn" data-do="receipt">${icon('camera')}Add a receipt</button><button class="btn2" data-do="addLink">Add a shop report</button></div></div>
     ${linkCards(c)}
     ${recs.length ? `<div class="card stats num"><p><b>${recs.length}</b>${recs.length === 1 ? 'record' : 'records'}</p><p><b>${money(Math.round(spent))}</b>spent on care</p><p><b>${day(recs.at(-1).date).getFullYear()}</b>first record</p></div>
     <ol class="timeline">${recs.map(r => `<li><span class="tile">${icon(r.items[0] || 'repair')}</span><div class="card"><div class="head top"><h3>${esc(work(r))}</h3><b class="num">${r.total ? money(r.total) : 'No cost'}</b></div><p class="soft small num">${nice(r.date)} at ${num(r.miles)} miles, ${esc(r.shop)}</p><button class="plain small" data-do="removeRecord" data-id="${esc(r.id)}" aria-label="Remove ${esc(work(r))}, ${nice(r.date)}">Remove</button></div></li>`).join('')}</ol>` : `<div class="card empty">${carPic(c)}<p>No records yet. Even one old receipt helps the app work out what’s due.</p></div>`}</div>`;
@@ -450,15 +452,44 @@ async function onPhoto(file, kind) {
     inspection: inspectionForm,
     light: f => (f.lights || []).some(k => LIGHTS[k]) ? lightResult(f.lights, true) : lightPick(f.note || 'The app couldn’t read a light clearly in that photo. That doesn’t mean the car is fine. If a light is on, tap the matching picture, or call a shop.'),
   }[kind];
-  if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoUrl = URL.createObjectURL(file);
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) { await onPdf(file, kind, run, show); return; }
+  showing(file);
   open('Reading your photo…', `<img class="shot" alt="Your photo" src="${photoUrl}"><p role="status">${kind === 'light' ? 'This usually takes a few seconds, or up to a minute with several lights.' : 'This usually takes a few seconds.'}</p>`, '', () => false);
   let result;
   try {
     const fields = await readPhoto(await shrink(file), kind);
-    result = fields || { note: kind === 'light' ? 'Photo reading is off right now, so please tap the matching picture.' : kind === 'inspection' ? 'Photo reading is off right now. Keep your screenshots and add them later.' : 'Photo reading is off right now, so please type this one in.' };
+    result = fields || { note: OFF[kind] || 'Photo reading is off right now, so please type this one in.' };
   } catch { result = { note: `That photo couldn’t be read. Try a sharper one, or ${{ light: 'tap the matching picture', inspection: 'keep your screenshot and add it later' }[kind] || 'type it in'}.` }; }
   if (run === scan && sheet.open) show(result);
+}
+const OFF = { light: 'Photo reading is off right now, so please tap the matching picture.', inspection: 'Photo reading is off right now. Keep your file and add it later.' };
+const showing = blob => { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = URL.createObjectURL(blob); };
+
+// Reads a PDF one page at a time, then shows everything it found together.
+async function onPdf(file, kind, run, show) {
+  const live = () => run === scan && sheet.open, or = kind === 'inspection' ? 'add screenshots instead' : 'type it in';
+  open('Reading your PDF…', '<div id="pdfPic"></div><p role="status" id="pdfStep">Opening it…</p>', '', () => false);
+  let doc;
+  try { doc = await pdfPages(file); } catch (e) {
+    if (live()) show({ note: e.name === 'PasswordException' ? `That PDF is locked with a password. Save a copy without one, or ${or}.` : `That PDF couldn’t be opened. Try saving it again, or ${or}.` });
+    return;
+  }
+  const n = doc.pictures.length, read = [];
+  let missed = 0;
+  for (const [i, blob] of doc.pictures.entries()) {
+    if (!live()) return;
+    if (i === 0) { showing(blob); $('#pdfPic').innerHTML = `<img class="shot" alt="First page" src="${photoUrl}">`; }
+    $('#pdfStep').textContent = n > 1 ? `Reading part ${i + 1} of ${n}. Each takes a few seconds.` : 'This usually takes a few seconds.';
+    try {
+      const fields = await readPhoto(blob, kind);
+      if (!fields) { if (live()) show({ note: OFF[kind] || 'Photo reading is off right now, so please type this one in.' }); return; }
+      read.push(fields);
+    } catch { missed++; }
+  }
+  if (!live()) return;
+  if (!read.length) { show({ note: `That PDF couldn’t be read. Try again, or ${or}.` }); return; }
+  const warn = [missed && `${missed} of ${n} parts couldn’t be read, so some of it is missing.`, doc.cut && `It’s a long PDF, so only the first ${MOST} parts were read.`].filter(Boolean).join(' ');
+  show({ shop: read.map(f => f.shop).find(Boolean), items: read.flatMap(f => f.items || []), lines: read.flatMap(f => f.lines || []), warn });
 }
 
 function milesForm(f) {
@@ -490,13 +521,13 @@ function readMessage(text) {
 
 function linkForm() {
   const c = car(), today = iso(new Date());
-  open('Add a shop link', `<p>Did the shop text you a link to an inspection, estimate or invoice? Paste the link, or the whole message.</p>
-    <label class="f">Link or message<textarea name="msg" rows="4" required maxlength="2000" autocapitalize="none"></textarea></label>
+  open('Add a shop report', `<p>Did the shop send you an inspection? Paste the link or the whole text message. If you only have a PDF or screenshots, leave this blank.</p>
+    <label class="f">Link or message (optional)<textarea name="msg" rows="4" maxlength="2000" autocapitalize="none"></textarea></label>
     <div class="two">${field('Shop', 'shop', '', 'required maxlength="50" autocomplete="off"')}${field('Date sent', 'on', today, `type="date" required max="${today}"`)}</div>
-    <p class="bad" id="linkErr" role="alert"></p><p class="soft small">Anyone who has the link can open it, so it stays in this browser and is left off your for-sale page.</p>`, 'Save the link', fd => {
+    <p class="bad" id="linkErr" role="alert"></p><p class="soft small">Anyone who has the link can open it, so it stays in this browser and is left off your for-sale page.</p>`, 'Next', fd => {
     const { url } = readMessage(fd.get('msg'));
-    if (!url) { $('#linkErr').textContent = 'There’s no link in that. It should start with https://.'; return false; }
-    const x = c.links.find(l => l.url === url) || { id: id(), url, items: [] };
+    if (!url && fd.get('msg').trim()) { $('#linkErr').textContent = 'There’s no link in that. It should start with https://.'; return false; }
+    const x = (url && c.links.find(l => l.url === url)) || { id: id(), url, items: [] };
     Object.assign(x, { shop: fd.get('shop').trim(), on: fd.get('on') });
     c.links = [...c.links.filter(l => l !== x), x];
     save(); render(); linkShots(x);
@@ -509,16 +540,16 @@ function linkForm() {
 let shotsFor = null; // the link that the next screenshot belongs to
 function linkShots(x, note = '') {
   shotsFor = x.id;
-  open('Keep what it says', `${note ? `<p><b>${note}</b></p>` : '<p><b>The link is saved.</b> Shops’ links stop working after a while, so keep a copy now.</p>'}
-    <ol class="steps"><li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a> and tap open any folded sections.</li><li>Take a screenshot with the section heading showing. If it’s long, scroll and take more, and let them overlap a little.</li><li>Come back and add them here, one at a time.</li></ol>
-    ${photoInput('inspection', 'Add a screenshot', 'btn')}`, '', () => false, x.items.length ? 'Done' : 'Later');
+  open('Keep what it says', `${note ? `<p><b>${note}</b></p>` : x.url ? '<p><b>The link is saved.</b> Shops’ links stop working after a while, so keep a copy now.</p>' : ''}
+    <ol class="steps">${x.url ? `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a> and tap open any folded sections.</li>` : ''}<li>If the page has a download or print button, save it as a PDF. If not, take screenshots with the section headings showing, and let them overlap a little.</li><li>Add the PDF or each screenshot here.</li></ol>
+    ${photoInput('inspection', 'Add a screenshot or PDF', 'btn')}`, '', () => false, x.items.length ? 'Done' : 'Later');
 }
 
 function inspectionForm(f) {
   const x = car().links.find(l => l.id === shotsFor), found = (f.items || []).filter(i => i && i.name);
   if (!x) { sheet.close(); return; }
-  if (!found.length) { linkShots(x, f.note || 'No inspection items were clear in that picture. Try another one.'); return; }
-  open('Check what it read', `<img class="shot" alt="Your screenshot" src="${photoUrl}"><p>Compare these with the screenshot. Untick anything that’s wrong, and trust the report over this list.</p>
+  if (!found.length) { linkShots(x, f.note || 'No inspection items were clear in that. Try another page or screenshot.'); return; }
+  open('Check what it read', `<img class="shot" alt="The report" src="${photoUrl}">${f.warn ? `<p class="bad">${f.warn}</p>` : ''}<p>Compare these with the report. Untick anything that’s wrong, and trust the report over this list.</p>
     <fieldset><legend>${plural(found.length, 'item')}</legend>${found.map((i, n) => `<label class="opt found"><input type="checkbox" name="keep" value="${n}" checked><span>${esc(i.name)} ${condition(i.status)}${i.note ? `<br><span class="soft small">${esc(i.note)}</span>` : ''}</span></label>`).join('')}</fieldset>`, 'Keep these', fd => {
     const kept = fd.getAll('keep').map(n => found[n]).map(({ name, status, note }) => ({ name, status: status || null, note: note || '' }));
     // Overlapping screenshots repeat items. Keep the more serious status, and any note.
@@ -529,7 +560,7 @@ function inspectionForm(f) {
       else Object.assign(had, { status: rank.indexOf(i.status) > rank.indexOf(had.status) ? i.status : had.status, note: i.note || had.note });
     }
     x.items = x.items.slice(0, 200);
-    save(); render(); linkShots(x, `${plural(x.items.length, 'item')} saved from this link.`);
+    save(); render(); linkShots(x, `${plural(x.items.length, 'item')} saved from this report.`);
     return false;
   });
 }
@@ -562,15 +593,15 @@ function receiptForm(kind, f = {}) {
 const SAMPLE_QUOTE = 'Synthetic oil change 89.95\nTire rotation 24.95\nTransmission fluid flush 249.00\nFuel system cleaning 159.00\nFront brake pads 285.00\nCabin air filter 64.00';
 
 function quotePick() {
-  open('Check a quote', `<p>Take a photo of the shop’s estimate, before you say yes to it.</p>
-    ${photoInput('estimate', 'Take or choose a photo', 'btn')}
+  open('Check a quote', `<p>Take a photo of the shop’s estimate, or choose its PDF, before you say yes to it.</p>
+    ${photoInput('estimate', 'Choose a photo or PDF', 'btn')}
     <button type="button" class="btn2 wide" data-do="sampleQuote">Try it with a sample quote</button>
     <button type="button" class="btn2 wide" data-do="typeQuote">I’ll type it in</button>`, '', () => false);
 }
 
 function quoteForm(f = {}, photo = false) {
   const c = car(), text = f.text ?? writeLines((f.lines || []).filter(x => x && x.name));
-  open(photo ? 'Check the list' : 'The shop’s quote', `${photo ? `<img class="shot" alt="The quote" src="${photoUrl}"><p>${f.note || (text ? 'Here is what the app read. Check each job and price against the paper, and fix anything that’s off.' : 'No jobs were clear in that photo, so please type them in.')}</p>` : ''}
+  open(photo ? 'Check the list' : 'The shop’s quote', `${photo ? `<img class="shot" alt="The quote" src="${photoUrl}">${f.warn ? `<p class="bad">${f.warn}</p>` : ''}<p>${f.note || (text ? 'Here is what the app read. Check each job and price against the paper, and fix anything that’s off.' : 'No jobs were clear in that, so please type them in.')}</p>` : ''}
     <label class="f">Jobs, one per line, with the price at the end<textarea name="lines" rows="7" required placeholder="Oil change 79.99&#10;Brake pads 240">${esc(text)}</textarea></label>
     ${field('Shop (optional)', 'shop', f.shop || '', 'maxlength="50" autocomplete="off"')}
     <p class="bad" id="quoteErr" role="alert"></p>`, 'Check it', fd => {
@@ -682,7 +713,7 @@ function fromBackup(raw) {
     ...(Array.isArray(c.log) && { log: arr(c.log, 500).filter(p => isDate(p.date)).map(p => ({ date: p.date, miles: miles(p.miles) })) }),
     records: arr(c.records, 1000).map(r => ({ id: id(), date: date(r.date), miles: miles(r.miles), shop: text(r.shop, 50), total: cash(r.total), items: (Array.isArray(r.items) ? r.items : []).filter(k => Object.hasOwn(SERVICES, k)), other: text(r.other, 60) })).filter(r => r.items.length || r.other),
     renew: Object.fromEntries(Object.keys(RENEWALS).filter(k => isDate(c.renew?.[k])).map(k => [k, c.renew[k]])),
-    links: arr(c.links, 200).filter(x => /^https?:\/\//i.test(x.url) && x.url.length <= 500 && isDate(x.on)).map(x => ({ id: id(), url: x.url, shop: text(x.shop, 50) || 'Shop', on: x.on, items: arr(x.items, 200).filter(i => text(i.name, 60)).map(i => ({ name: text(i.name, 60), status: Object.hasOwn(CONDITION, i.status) ? i.status : null, note: text(i.note, 120) })) })),
+    links: arr(c.links, 200).filter(x => (x.url === '' || (/^https?:\/\//i.test(x.url) && x.url.length <= 500)) && isDate(x.on)).map(x => ({ id: id(), url: x.url, shop: text(x.shop, 50) || 'Shop', on: x.on, items: arr(x.items, 200).filter(i => text(i.name, 60)).map(i => ({ name: text(i.name, 60), status: Object.hasOwn(CONDITION, i.status) ? i.status : null, note: text(i.note, 120) })) })),
     look: { shape: Object.hasOwn(SHAPES, c.look?.shape) ? c.look.shape : 'sedan', paint: Object.hasOwn(PAINTS, c.look?.paint) ? c.look.paint : 'blue' },
     ...(c.quote && isDate(c.quote.on) && arr(c.quote.lines, 20).length && { quote: { on: c.quote.on, shop: text(c.quote.shop, 50), lines: arr(c.quote.lines, 20).map(x => ({ name: text(x.name, 60), price: Number.isFinite(x.price) ? x.price : null })).filter(x => x.name) } }),
   }, i));
@@ -820,9 +851,9 @@ const actions = {
   sell: sellForm,
   copyLink() { copy(saleLink, 'Link copied.'); },
   addLink: linkForm,
-  linkShots(el) { linkShots(car().links.find(x => x.id === el.dataset.id), 'Add what the shop’s page says.'); },
+  linkShots(el) { linkShots(car().links.find(x => x.id === el.dataset.id), 'Add what the shop’s report says.'); },
   linkQuote(el) { const x = car().links.find(l => l.id === el.dataset.id); quoteForm({ shop: x.shop, lines: x.items.filter(i => i.status === 'now' || i.status === 'soon').slice(0, 20).map(i => ({ name: i.name, price: null })) }); },
-  removeLink(el) { const c = car(), x = c.links.find(l => l.id === el.dataset.id); open('Remove this link?', `<p>${esc(x.shop)}, ${nice(x.on)}. What you saved from it goes too. This can’t be undone.</p>`, 'Remove it', () => { c.links = c.links.filter(l => l !== x); commit('Link removed.'); }); },
+  removeLink(el) { const c = car(), x = c.links.find(l => l.id === el.dataset.id); open('Remove this report?', `<p>${esc(x.shop)}, ${nice(x.on)}. What you saved from it goes too. This can’t be undone.</p>`, 'Remove it', () => { c.links = c.links.filter(l => l !== x); commit('Report removed.'); }); },
   receipt: receiptPick,
   useSample() { receiptForm('sample'); },
   manual() { receiptForm('manual'); },

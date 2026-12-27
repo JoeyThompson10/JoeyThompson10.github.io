@@ -19,7 +19,7 @@ DNS for the domain is managed at Squarespace Domains. Nothing here depends on AW
 | `style.css` | All styles, including dark mode and print |
 | `site.js` | The one working tool on the home page: the manual-task cost calculator |
 | `labs/index.html` | Thompson SWE Labs: the products built on the Thompson SWE framework (Sale Light, Quant Lab, illumiscore) |
-| `labs/family-driver/` | Clickable demo of the car care app (garage, what is due, second opinions, records, sharing). `main.js` holds the screens, `data.js` what the app knows, `quote.js` the estimate check, `art.js` the drawings, `sale.html` the for-sale page a QR code opens. `data.js` climate scores are stand-ins. Bump `?v=` when a file changes. Runs in the browser; calls NHTSA's free VIN and recall lookups, and a photo relay (AWS `carcare-scan`) read by a model on Joey's PC. Unlisted and `noindex` during family review |
+| `labs/family-driver/` | Clickable demo of the car care app (garage, what is due, second opinions, records, sharing). `main.js` holds the screens, `data.js` what the app knows, `quote.js` the estimate check, `art.js` the drawings, `pages.js` turns a PDF into pictures (with Mozilla pdf.js in `pdfjs/`), `sale.html` the for-sale page a QR code opens. `data.js` climate scores are stand-ins. Bump `?v=` when a file changes. Runs in the browser; calls NHTSA's free VIN and recall lookups, and a photo relay (AWS `carcare-scan`) read by a model on Joey's PC. Unlisted and `noindex` during family review |
 | `fonts/` | Barlow and Barlow Condensed, self-hosted (SIL Open Font License, see `fonts/OFL.txt`) |
 | `img/og.png` | Social sharing card |
 | `sitemap.xml`, `robots.txt` | For search engines |
