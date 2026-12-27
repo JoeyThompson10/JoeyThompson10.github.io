@@ -100,6 +100,7 @@ export function connect(app) {
     formClosed() { if (again) later(0); },
     signIn,
     get status() { return status; },
+    get me() { const s = session(); return s && { name: s.name, email: s.email }; },
     get email() { return link?.account || session()?.email || ''; },
     get signedIn() { return Boolean(link) || status === 'loading'; },
     // False when something here hasn't reached the account yet.

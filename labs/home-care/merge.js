@@ -28,9 +28,9 @@ const pickMap = (base, mine, theirs, tie = (m, t) => m) => {
   return out;
 };
 
-const LISTS = ['items', 'records', 'papers', 'own'];
+const LISTS = ['items', 'records', 'papers', 'own', 'notes', 'damage'];
 function mergeHome(b, mine, theirs) {
-  const base = b || { items: [], records: [], papers: [], own: [], done: {}, off: {} };
+  const base = b || { items: [], records: [], papers: [], own: [], notes: [], damage: [], done: {}, off: {} };
   const built = pick(base.built, mine.built, theirs.built);
   return {
     id: mine.id, nick: pick(base.nick, mine.nick, theirs.nick), ...(built && { built }),

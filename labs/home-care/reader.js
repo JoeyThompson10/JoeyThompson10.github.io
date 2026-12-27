@@ -42,9 +42,9 @@ export async function readReceipt(blob) {
   throw new Error('not read');
 }
 
-export const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
-// The first pages of a PDF as pictures. Car care's old lab page has Mozilla's pdf.js, so it's shared, not copied.
+// The first pages of a PDF as pictures, and whether there were more. Car care's old lab page has Mozilla's pdf.js, so it's shared, not copied.
 export async function pagesOf(file) {
   const { pdfPages } = await import('../family-driver/pages.js');
-  return (await pdfPages(file)).pictures.slice(0, 4);
+  const { pictures, cut } = await pdfPages(file);
+  return { pictures: pictures.slice(0, 4), cut: cut || pictures.length > 4 };
 }
