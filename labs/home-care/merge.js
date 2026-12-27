@@ -31,11 +31,11 @@ const pickMap = (base, mine, theirs, tie = (m, t) => m) => {
 const LISTS = ['items', 'records', 'papers', 'own', 'notes', 'damage'];
 function mergeHome(b, mine, theirs) {
   const base = b || { items: [], records: [], papers: [], own: [], notes: [], damage: [], done: {}, off: {} };
-  const built = pick(base.built, mine.built, theirs.built);
+  const built = pick(base.built, mine.built, theirs.built), show = pickMap(base.show || {}, mine.show || {}, theirs.show || {});
   return {
     id: mine.id, nick: pick(base.nick, mine.nick, theirs.nick), ...(built && { built }),
     ...Object.fromEntries(LISTS.map(k => [k, pickList(base[k], mine[k], theirs[k])])),
-    done: pickMap(base.done, mine.done, theirs.done, (m, t) => m > t ? m : t), off: pickMap(base.off, mine.off, theirs.off),
+    done: pickMap(base.done, mine.done, theirs.done, (m, t) => m > t ? m : t), off: pickMap(base.off, mine.off, theirs.off), ...(Object.keys(show).length && { show }),
   };
 }
 

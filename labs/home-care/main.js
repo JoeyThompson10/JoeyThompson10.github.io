@@ -7,7 +7,7 @@ import { housePic, icon, scene } from './art.js';
 import { MOST, blank, clean, partIds, photoIds } from './clean.js';
 import { FEEDBACK } from './config.js';
 import { SAVED, connect } from './account.js';
-import { due as dueFor, ending, tasksFor } from './due.js';
+import { due as dueFor, ending, tasksFor, tasksLeft } from './due.js';
 import { cameBack, comeBack, sendFeedback } from './feedback.js';
 import { readCard, writeCard } from './card.js';
 import { merge, same } from './merge.js';
@@ -95,23 +95,23 @@ function homeScreen(h) {
 
 const TONE = { now: 'stop', unknown: 'soon', later: 'fine' };
 function dueCard(x) {
-  const src = x.src ? `<p class="soft small">How often: ${away(x.src[1], x.src[0], '')}. Your own manual comes first.</p>` : '';
+  const src = x.src ? `<p class="soft small">${x.srcFor || 'How often'}: ${away(x.src[1], x.src[0], '')}. Your own manual comes first.</p>` : '';
   return `<div class="card item ${x.group}"><span class="tile">${icon(x.icon)}</span><div><h3>${esc(x.name)}</h3>
     <p class="num">${x.text}${x.from === 'made' ? ', 10 years after your oldest one was made' : ''}</p>${x.when ? `<p class="soft small">${x.when}</p>` : ''}
     ${x.what ? `<details><summary>What it is</summary><p>${x.what}</p>${x.ask ? `<p class="gap">Say to them:</p><p class="say">${x.ask}</p>` : ''}${src}</details>` : ''}
-    <div class="links">${little('did', x.group === 'unknown' ? 'I know when it was done' : 'It’s done', `data-key="${esc(x.key)}"`, `${x.name}: it’s done`)}${x.group === 'unknown' ? '' : little('remind', 'Remind me', `data-key="${esc(x.key)}"`, `Remind me: ${x.name}`)}${x.self && !x.own ? '' : little('book', 'Call or text a pro', `data-key="${esc(x.key)}"`, `Call or text a pro: ${x.name}`)}${x.own ? little('dropOwn', 'Remove', `data-id="${esc(x.key)}"`, `Remove ${x.name}`) : ''}</div></div></div>`;
+    <div class="links">${little('did', x.group === 'unknown' ? 'I know when it was done' : 'It’s done', `data-key="${esc(x.key)}"`, `${x.name}: it’s done`)}${x.group === 'unknown' ? '' : little('remind', 'Remind me', `data-key="${esc(x.key)}"`, `Remind me: ${x.name}`)}${x.self && !x.own ? '' : little('book', 'Call or text a pro', `data-key="${esc(x.key)}"`, `Call or text a pro: ${x.name}`)}${x.own ? little('dropOwn', 'Remove', `data-id="${esc(x.key)}"`, `Remove ${x.name}`) : x.always ? '' : little('hideJob', 'Not for my home', `data-key="${esc(x.key)}"`, `Not for my home: ${x.name}`)}</div></div></div>`;
 }
 
 function dueScreen(h) {
-  const all = dueFor(h), papers = ending(h), group = g => all.filter(x => x.group === g);
+  const all = dueFor(h), more = tasksLeft(h), papers = ending(h), group = g => all.filter(x => x.group === g);
   const paperCard = p => `<div class="card item ${p.group}"><span class="tile">${icon('paper')}</span><div><h3>${esc(p.name)}</h3><p class="num">${p.text}</p><div class="links"><a class="plain small" href="#records">See the paper</a></div></div></div>`;
   const block = (title, tone, cards) => cards.length ? `<section class="tight"><div class="head"><h2>${title}</h2>${chip(tone, cards.length)}</div><div class="grid">${cards.join('')}</div></section>` : '';
   return `<div class="stack"><div class="tight"><h1>What’s due</h1><p class="lead">These are typical times for most homes. The manual for what you own comes first.</p></div>
     ${block('Due now', 'stop', [...group('now').map(dueCard), ...papers.filter(p => p.group === 'now').map(paperCard)])}
     ${block('We don’t know yet', 'soon', group('unknown').map(dueCard))}
     ${block('Later', 'fine', [...group('later').map(dueCard), ...papers.filter(p => p.group === 'later').map(paperCard)])}
-    ${h.items.some(i => i.kind === 'hvac') && h.items.some(i => ['tank', 'tankless'].includes(i.kind)) ? '' : '<p class="soft">Add your heating, cooling and water heater under Home, and their upkeep shows up here.</p>'}
-    <section class="card tight"><h2>Add your own</h2><p>Gutters, the dryer vent, the septic tank. How often depends on your house, so you choose.</p><div><button class="btn2" data-do="addOwn">Add a reminder of my own</button></div></section></div>`;
+    ${more.length ? `<section class="card tight"><h2>More jobs, if you have these</h2><p>Add the ones that fit your home.</p><div class="links">${more.map(([k, t]) => little('showJob', t.name, `data-key="${k}"`, `Add: ${t.name}`)).join('')}</div></section>` : ''}
+    <section class="card tight"><h2>Add your own</h2><p>The roof, pest treatment, the garage door. How often depends on your house, so you choose.</p><div><button class="btn2" data-do="addOwn">Add a reminder of my own</button></div></section></div>`;
 }
 
 function recordsScreen(h) {
@@ -307,7 +307,8 @@ async function onScan(file) {
 }
 
 function recordForm(f = {}, r = null, note = '') {
-  const h = home(), now = today(), from = r || f, jobs = tasksFor(h).filter(([k]) => k !== 'test' || from.items?.includes(k));
+  const h = home(), now = today(), from = r || f, jobs = tasksFor(h).filter(([k]) => !['test', 'co', 'filter'].includes(k));
+  for (const k of from.items || []) if (!jobs.some(([j]) => j === k)) jobs.push([k, TASKS[k]]); // never drop what a record already says
   open(r ? 'Edit the record' : 'Add a record', `${note ? `<p>${note}</p>` : ''}
     ${field('What was done?', 'other', from.other, 'maxlength="120" placeholder="Fixed the leak under the sink"')}
     <fieldset><legend>Was it any of these?</legend>${jobs.map(([k, t]) => `<label class="opt"><input type="checkbox" name="items" value="${k}" ${from.items?.includes(k) ? 'checked' : ''}>${t.name}</label>`).join('')}<p class="bad" id="need" role="alert"></p></fieldset>
@@ -424,7 +425,7 @@ function shutoffForm(k) {
 }
 
 function ownForm() {
-  open('A reminder of your own', `${field('What is it?', 'name', '', 'required maxlength="60" list="ownNames" autocomplete="off" placeholder="Clean the gutters"')}<datalist id="ownNames">${OWN.map(o => `<option value="${o}">`).join('')}</datalist>${select('How often?', 'months', EVERY, 12)}${field('Last done, if you know', 'last', '', `type="date" max="${today()}"`)}`, 'Save', fd => {
+  open('A reminder of your own', `${field('What is it?', 'name', '', 'required maxlength="60" list="ownNames" autocomplete="off" placeholder="Service the garage door"')}<datalist id="ownNames">${OWN.map(o => `<option value="${o}">`).join('')}</datalist>${select('How often?', 'months', EVERY, 12)}${field('Last done, if you know', 'last', '', `type="date" max="${today()}"`)}`, 'Save', fd => {
     home().own.push({ id: id(), name: fd.get('name').trim(), months: Number(fd.get('months')), last: fd.get('last') || '' });
     commit('Saved.');
   });
@@ -454,6 +455,7 @@ function remindSheet(key) {
   });
 }
 
+function setJob(key, how, words) { const h = home(); h.show = { ...h.show, [key]: how }; commit(words); }
 function didSheet(key) {
   const x = dueFor(home()).find(d => d.key === key);
   open(x.name, `${field('When was it done?', 'date', today(), `type="date" required max="${today()}"`)}${x.own ? '' : '<p class="soft small">Paid someone? <button type="button" class="plain small" data-do="recordFor" data-key="' + esc(key) + '">Add a record with the cost</button></p>'}`, 'Save', fd => {
@@ -661,6 +663,7 @@ const actions = {
   },
   dropPro(el) { const p = byId(state.pros, el); sure(`Remove ${p.name}?`, 'Records that name them stay.', 'Remove them', () => { state.pros = state.pros.filter(x => x.id !== p.id); commit('Removed.'); }); },
   addOwn() { if (home().own.length < MOST.own) ownForm(); else toast(`That’s the most one home can hold, ${MOST.own}.`); }, dropOwn: drop('own', o => o.name),
+  hideJob(el) { const { key } = el.dataset; setJob(key, 'no', 'Taken off your list. It’s under “More jobs” if you want it back.'); }, showJob(el) { setJob(el.dataset.key, 'yes', 'Added to your list.'); },
   did(el) { didSheet(el.dataset.key); }, remind(el) { remindSheet(el.dataset.key); },
   unpick(el) { const gone = fileOf(el.dataset.id)?.pics || [el.dataset.id]; picked = picked.filter(p => !gone.includes(p)); pickedFiles = pickedFiles.filter(f => !f.pics.some(p => gone.includes(p))); paintPicks(); },
   see(el) { const files = allFiles().filter(f => el.dataset.parts.split(' ').includes(f.parts[0])); open(el.dataset.name, files.map(f => `<button type="button" class="btn2 wide" data-do="original" data-part="${esc(f.parts[0])}">Save ${esc(f.name)}</button>`).join('') + el.dataset.pics.split(' ').map((p, i) => picture(p, 'full', `Photo ${i + 1}`)).join(''), '', () => false, 'Close'); },

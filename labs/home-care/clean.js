@@ -6,7 +6,7 @@ import { EVERY, KINDS, SHUTOFFS, TASKS, TRADES } from './data.js';
 import { MOST_PARTS, PDF, fileName } from './originals.js';
 import { id, isDate, iso } from './util.js';
 
-export const APP = 2;
+export const APP = 3;
 export const MOST = { homes: 10, pros: 50, items: 100, records: 1000, papers: 100, own: 30, notes: 100, damage: 100, pics: 8, note: 2000 };
 export const blank = () => ({ current: null, homes: [], pros: [] });
 
@@ -33,6 +33,7 @@ export function clean(g) {
     const items = arr(h.items, MOST.items).map(i => ({ id: keep(i.id), kind: Object.hasOwn(KINDS, i.kind) ? i.kind : 'other', ...some('name', text(i.name, 40)), ...some('brand', text(i.brand, 40)), ...some('model', text(i.model, 40)), ...some('serial', text(i.serial, 40)), ...some('year', year(i.year)), ...some('place', text(i.place, 40)), ...some('note', text(i.note, 300)), ...some('photos', pics(i.photos)) }));
     const part = v => items.some(i => i.id === v) ? v : '';
     const done = Object.fromEntries(Object.keys(TASKS).filter(k => isDate(h.done?.[k])).map(k => [k, past(h.done[k])]));
+    const show = Object.fromEntries(Object.keys(TASKS).filter(k => ['yes', 'no'].includes(h.show?.[k])).map(k => [k, h.show[k]])); // jobs put on or taken off What's due
     const off = Object.fromEntries(Object.keys(SHUTOFFS).map(k => [k, { ...some('where', text(h.off?.[k]?.where, 200)), ...some('photos', pics(h.off?.[k]?.photos)) }]).filter(([, v]) => v.where || v.photos));
     return {
       id: keep(h.id), nick: text(h.nick, 40) || 'My home', ...some('built', year(h.built)), items,
@@ -41,7 +42,7 @@ export function clean(g) {
       own: arr(h.own, MOST.own).map(o => ({ id: keep(o.id), name: text(o.name, 60), months: Object.hasOwn(EVERY, o.months) ? Number(o.months) : 12, last: isDate(o.last) ? past(o.last) : '' })).filter(o => o.name),
       notes: arr(h.notes, MOST.notes).map(n => ({ id: keep(n.id), on: past(n.on), text: text(n.text, MOST.note) })).filter(n => n.text),
       damage: arr(h.damage, MOST.damage).map(d => ({ id: keep(d.id), date: past(d.date), note: text(d.note, 300), ...some('photos', pics(d.photos)) })).filter(d => d.note || d.photos),
-      done, off,
+      done, off, ...(Object.keys(show).length && { show }),
     };
   };
   const homes = arr(g.homes, MOST.homes).map(home);

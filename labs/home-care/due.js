@@ -4,10 +4,20 @@ import { addMonths, nice, plural, since } from './util.js';
 
 const later = (a, b) => !a ? b : !b ? a : a > b ? a : b;
 
-// The day a job was last done: ticked off, or on a record.
-export const lastDone = (h, key) => h.records.filter(r => r.items.includes(key)).reduce((d, r) => later(d, r.date), h.done?.[key] || '');
+// The day a job was last done: ticked off, or on a record. A new filter counts as having looked at the filter.
+export function lastDone(h, key) {
+  const day = h.records.filter(r => r.items.includes(key)).reduce((d, r) => later(d, r.date), h.done?.[key] || ''), { counts } = TASKS[key];
+  return counts ? later(day, lastDone(h, counts)) : day;
+}
 
-export const tasksFor = h => Object.entries(TASKS).filter(([, t]) => !t.for || h.items.some(i => t.for.includes(i.kind)));
+// The owner's own choice (show) comes first. A reminder they wrote with the same name takes the place of ours.
+const listed = (h, key, t) => {
+  if (!t.always && h.own?.some(o => o.name.trim().toLowerCase() === t.name.toLowerCase())) return false;
+  if (h.show?.[key] && !t.always) return h.show[key] === 'yes';
+  return !t.for || h.items.some(i => t.for.includes(i.kind));
+};
+export const tasksFor = h => Object.entries(TASKS).filter(([key, t]) => listed(h, key, t));
+export const tasksLeft = h => Object.entries(TASKS).filter(([key, t]) => !listed(h, key, t) && !h.own?.some(o => o.name.trim().toLowerCase() === t.name.toLowerCase()));
 
 function row(base, last, from) {
   if (!last) return { ...base, group: 'unknown', rank: 0, text: 'No record yet' };
