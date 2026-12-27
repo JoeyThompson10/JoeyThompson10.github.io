@@ -247,13 +247,14 @@ const work = r => [...r.items.map(k => SERVICES[k].name), r.other].filter(Boolea
 
 /* A link the shop texted: the address, plus what the owner's screenshots of it said. */
 const CONDITION = { now: ['stop', 'Needs attention'], soon: ['soon', 'Watch it'], good: ['fine', 'Looks good'] };
+const condition = s => s ? chip(...CONDITION[s]) : '<span class="chip unclear">Not clear, check the report</span>';
 function linkCards(c) {
   if (!c.links.length) return '';
   return `<section class="tight"><h2>From the shop</h2><ul class="grid plainlist">${[...c.links].sort((a, b) => b.on.localeCompare(a.on)).map(x => {
     const of = s => x.items.filter(i => i.status === s), key = esc(x.id), name = esc(x.shop);
     return `<li class="card tight"><div><h3>${name}</h3><p class="soft small num">Sent ${nice(x.on)}</p></div>
-      ${x.items.length ? `<div class="chips">${Object.entries(CONDITION).filter(([k]) => of(k).length).map(([k, [tone, label]]) => chip(tone, `${of(k).length} ${label.toLowerCase()}`)).join('')}</div>
-      <details><summary>What the shop found</summary><ul class="list">${['now', 'soon', 'good', null].flatMap(of).map(i => `<li><b>${esc(i.name)}</b>${i.status ? ` ${chip(...CONDITION[i.status])}` : ''}${i.note ? `<p class="small">${esc(i.note)}</p>` : ''}</li>`).join('')}</ul></details>`
+      ${x.items.length ? `<div class="chips">${Object.entries(CONDITION).filter(([k]) => of(k).length).map(([k, [tone, label]]) => chip(tone, `${of(k).length} ${label.toLowerCase()}`)).join('')}${of(null).length ? `<span class="chip unclear">${of(null).length} not clear</span>` : ''}</div>
+      <details><summary>What the shop found</summary><ul class="list">${['now', 'soon', 'good', null].flatMap(of).map(i => `<li><b>${esc(i.name)}</b> ${condition(i.status)}${i.note ? `<p class="small">${esc(i.note)}</p>` : ''}</li>`).join('')}</ul></details>`
         : '<p class="small">Only the link is saved so far. Shops’ links stop working after a while, so add screenshots to keep what it says.</p>'}
       <div class="row"><a class="btn2" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a><button class="btn2" data-do="linkShots" data-id="${key}">Add screenshots</button></div>
       <div class="links">${of('now').length + of('soon').length ? `<button class="plain small" data-do="linkQuote" data-id="${key}">Get a second opinion</button>` : ''}<button class="plain small" data-do="removeLink" data-id="${key}" aria-label="Remove the link from ${name}, ${nice(x.on)}">Remove</button></div></li>`;
@@ -509,7 +510,7 @@ let shotsFor = null; // the link that the next screenshot belongs to
 function linkShots(x, note = '') {
   shotsFor = x.id;
   open('Keep what it says', `${note ? `<p><b>${note}</b></p>` : '<p><b>The link is saved.</b> Shops’ links stop working after a while, so keep a copy now.</p>'}
-    <ol class="steps"><li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a> and take a screenshot. Scroll and take more if it’s long.</li><li>Come back and add them here, one at a time.</li></ol>
+    <ol class="steps"><li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the link</a> and tap open any folded sections.</li><li>Take a screenshot with the section heading showing. If it’s long, scroll and take more, and let them overlap a little.</li><li>Come back and add them here, one at a time.</li></ol>
     ${photoInput('inspection', 'Add a screenshot', 'btn')}`, '', () => false, x.items.length ? 'Done' : 'Later');
 }
 
@@ -517,11 +518,17 @@ function inspectionForm(f) {
   const x = car().links.find(l => l.id === shotsFor), found = (f.items || []).filter(i => i && i.name);
   if (!x) { sheet.close(); return; }
   if (!found.length) { linkShots(x, f.note || 'No inspection items were clear in that picture. Try another one.'); return; }
-  open('Check what it read', `<img class="shot" alt="Your screenshot" src="${photoUrl}"><p>Compare these with the screenshot. Untick anything that’s wrong.</p>
-    <fieldset><legend>${plural(found.length, 'item')}</legend>${found.map((i, n) => `<label class="opt found"><input type="checkbox" name="keep" value="${n}" checked><span>${esc(i.name)} ${i.status ? chip(...CONDITION[i.status]) : ''}${i.note ? `<br><span class="soft small">${esc(i.note)}</span>` : ''}</span></label>`).join('')}</fieldset>`, 'Keep these', fd => {
+  open('Check what it read', `<img class="shot" alt="Your screenshot" src="${photoUrl}"><p>Compare these with the screenshot. Untick anything that’s wrong, and trust the report over this list.</p>
+    <fieldset><legend>${plural(found.length, 'item')}</legend>${found.map((i, n) => `<label class="opt found"><input type="checkbox" name="keep" value="${n}" checked><span>${esc(i.name)} ${condition(i.status)}${i.note ? `<br><span class="soft small">${esc(i.note)}</span>` : ''}</span></label>`).join('')}</fieldset>`, 'Keep these', fd => {
     const kept = fd.getAll('keep').map(n => found[n]).map(({ name, status, note }) => ({ name, status: status || null, note: note || '' }));
-    const same = a => b => a.name.toLowerCase() === b.name.toLowerCase();
-    x.items = [...x.items.filter(i => !kept.some(same(i))), ...kept].slice(0, 200); // screenshots often overlap
+    // Overlapping screenshots repeat items. Keep the more serious status, and any note.
+    const rank = [null, 'good', 'soon', 'now'];
+    for (const i of kept) {
+      const had = x.items.find(o => o.name.toLowerCase() === i.name.toLowerCase());
+      if (!had) x.items.push(i);
+      else Object.assign(had, { status: rank.indexOf(i.status) > rank.indexOf(had.status) ? i.status : had.status, note: i.note || had.note });
+    }
+    x.items = x.items.slice(0, 200);
     save(); render(); linkShots(x, `${plural(x.items.length, 'item')} saved from this link.`);
     return false;
   });
