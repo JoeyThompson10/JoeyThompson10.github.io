@@ -24,7 +24,9 @@ const PAINT_KEYS = Object.keys(PAINTS);
 const fillIn = (c, i) => { c.log ||= [{ date: c.milesOn, miles: c.miles }]; c.renew ||= {}; c.links ||= []; c.look ||= { shape: 'sedan', paint: PAINT_KEYS[i % 3 === 0 ? 1 : i % 3 === 1 ? 0 : 5] }; return c; };
 state.cars.forEach(fillIn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: keep going in memory */ } };
-const car = () => state.cars.find(c => c.id === state.current) || state.cars[0];
+// A car someone sold or gave away stays saved, with c.gone set, but leaves every screen except the Garage's list.
+const cars = () => state.cars.filter(c => !c.gone);
+const car = () => cars().find(c => c.id === state.current) || cars()[0];
 
 const sampleCar = () => ({
   id: id(), look: { shape: 'sedan', paint: 'blue' }, renew: { reg: ago(-19), ins: ago(-96) }, links: [], year: '2016', make: 'Honda', model: 'Civic', vin: '', electric: false, miles: 84210, milesOn: ago(41), log: [{ date: ago(41), miles: 84210 }], recalls: null, records: [
@@ -137,7 +139,7 @@ const TAKES_PDF = ['inspection', 'estimate'];
 const photoInput = (kind, label, cls) => `<div><input type="file" id="photo" data-kind="${kind}" accept="image/*${TAKES_PDF.includes(kind) ? ',application/pdf,.pdf' : ''}"><label for="photo" class="${cls} wide">${icon('camera')}${label}</label></div>${TAKES_PDF.includes(kind) ? photoNote.replace('Your photo goes', 'Your photo or PDF goes') : photoNote}`;
 
 function addScreen() {
-  const first = !state.cars.length;
+  const first = !cars().length;
   return `<div class="stack narrow">
     ${first ? '<div class="tight"><h1 class="huge">Look after your car without learning about cars.</h1><p class="lead">Add your car, snap your receipts, and see what it needs and when.</p></div>' : '<div><a href="#garage">Garage</a><h1 class="gap">Add a car</h1></div>'}
     <form class="card" id="vinForm">
@@ -148,21 +150,29 @@ function addScreen() {
       <button class="btn wide big">Find my car</button>
       <button type="button" class="btn2 wide" data-do="manualCar">I don’t have the VIN</button>
     </form>
-    ${first ? `<div class="tight"><button class="btn2 wide" data-do="sample">Look around with a sample car</button><button class="plain" data-do="loadBackup">I have a backup file</button></div>
+    ${first ? `<div class="tight"><button class="btn2 wide" data-do="sample">Look around with a sample car</button><button class="plain" data-do="loadBackup">Open a copy I saved before</button></div>
+    ${goneCars()}
     <p class="soft small">This is an early demo. Your VIN and the car’s make, model and year are looked up with NHTSA, the US road safety agency. Photos you choose go to Joey’s computer to be read, then they’re deleted. Everything else stays in this browser. <a href="/labs/">Thompson SWE Labs</a></p>` : ''}
   </div>`;
 }
 
+const GONE = { sold: ['I sold it', 'Sold'], gave: ['I gave it to someone', 'Given away'], wrecked: ['It was wrecked', 'Wrecked'], other: ['Another reason', 'Put away'] };
+const goneCars = () => {
+  const gone = state.cars.filter(c => c.gone);
+  return gone.length ? `<section class="tight"><h2>Cars you put away</h2><ul class="list">${gone.map(c => `<li class="head"><div><b>${esc(title(c))}</b><p class="soft small num">${GONE[c.gone.why][1]}, ${nice(c.gone.on)}. ${plural(c.records.length, 'record')} kept.</p></div><div class="links"><button class="plain small" data-do="bringBack" data-id="${esc(c.id)}" aria-label="Bring back the ${esc(title(c))}">Bring back</button><button class="plain small bad" data-do="deleteCar" data-id="${esc(c.id)}" aria-label="Delete the ${esc(title(c))}">Delete</button></div></li>`).join('')}</ul></section>` : '';
+};
+
 function garageScreen() {
   return `<div class="stack"><h1>Garage</h1>
-    <div class="grid">${state.cars.map(c => { const s = summary(c); return `<article class="card carcard"><button class="open" data-do="openCar" data-id="${esc(c.id)}">${carPic(c)}<b>${esc(title(c))}</b><span class="soft num">${num(c.miles)} miles</span>${chip(s.tone, s.text)}</button><button class="plain small" data-do="look" data-id="${esc(c.id)}" aria-label="Change how the ${esc(title(c))} looks">Change its look</button></article>`; }).join('')}
+    <div class="grid">${cars().map(c => { const s = summary(c); return `<article class="card carcard"><button class="open" data-do="openCar" data-id="${esc(c.id)}">${carPic(c)}<b>${esc(title(c))}</b><span class="soft num">${num(c.miles)} miles</span>${chip(s.tone, s.text)}</button><div class="links"><button class="plain small" data-do="look" data-id="${esc(c.id)}" aria-label="Change how the ${esc(title(c))} looks">Change its look</button><button class="plain small" data-do="putAway" data-id="${esc(c.id)}" aria-label="Remove the ${esc(title(c))}">Remove car</button></div></article>`; }).join('')}
       <a class="card addcar" href="#add"><span aria-hidden="true">+</span>Add another car</a></div>
+    ${goneCars()}
     <section class="tight"><h2>My mechanics</h2>
       ${state.shops.length ? `<ul class="grid plainlist">${state.shops.map(x => `<li class="card">${shopCard(x, askFor(car()))}<button class="plain small" data-do="editShop" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">Edit</button></li>`).join('')}</ul>` : '<p>Save the shop you use, and you can call or text them right from what’s due.</p>'}
       <div><button class="btn2" data-do="addShop">Add a mechanic</button></div></section>
     <div class="grid">
       ${installed() ? '' : `<section class="card tight">${icon('phone')}<h2>Put it on your phone</h2><p>Add an icon to your home screen, and it opens like any other app.</p><div><button class="btn2" data-do="install">Show me how</button></div></section>`}
-      <section class="card tight">${icon('save')}<h2>Keep a backup</h2><p>Everything lives in this browser. Save a file to keep it safe, or to move it to another phone.</p><div class="row"><button class="btn2" data-do="saveBackup">Save backup</button><button class="btn2" data-do="loadBackup">Load backup</button></div></section>
+      <section class="card tight">${icon('save')}<h2>Switching phones?</h2><p>Your cars save by themselves on this phone or computer. To move them to another one, or just to be safe, save a copy.${safariNote()}</p><div class="row"><button class="btn2" data-do="backup">Save a copy</button><button class="btn2" data-do="loadBackup">Open a copy</button></div></section>
       <section class="card sunny tight"><h2>What do you think?</h2><p>Three quick questions. Your answers open as an email to Joey.</p><div><button class="btn" data-do="feedback">Answer three questions</button></div></section></div>
     <section><p class="soft small">This is a demo. Your cars, records and mechanics are kept in this browser only, so they won’t show up on another phone. Lookups send the VIN, or the make, model and year, to NHTSA. Photos go to Joey’s computer to be read, then they’re deleted.</p>
     <button class="plain" data-do="reset">Start the demo over</button></section></div>`;
@@ -287,7 +297,7 @@ function exportScreen(c) {
 
 const SCREENS = { add: addScreen, garage: garageScreen, due: dueScreen, check: checkScreen, quote: quoteScreen, records: recordsScreen, export: exportScreen };
 const TABS = [['garage', 'Garage'], ['due', 'What’s due'], ['check', 'Check'], ['records', 'Records'], ['export', 'Share']];
-const route = () => { const r = location.hash.slice(1); return !state.cars.length ? 'add' : Object.hasOwn(SCREENS, r) ? r : 'garage'; };
+const route = () => { const r = location.hash.slice(1); return !cars().length ? 'add' : Object.hasOwn(SCREENS, r) ? r : 'garage'; };
 
 function render() {
   const r = route(), c = car(), tab = r === 'quote' ? 'check' : r, wide = r === 'due' || (r === 'add' && !c);
@@ -695,11 +705,14 @@ let askInstall = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = e; });
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+const onApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Safari clears a site's saved data after 7 days of use without a visit, except for home screen apps.
+const safariNote = () => onApple() && !installed() ? ' On iPhone and iPad, the browser can erase them if you don’t visit for a week, so save a copy.' : '';
+
 function installSheet() {
   if (askInstall) { askInstall.prompt(); askInstall = null; return; }
-  const apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  open('Put it on your phone', apple ? `<ol class="steps"><li><b>Save a backup first.</b> On iPhone, the home screen copy starts empty.</li><li>In Safari, tap the Share button, then “Add to Home Screen”.</li><li>Open it from your home screen and tap “I have a backup file”.</li></ol><button type="button" class="btn2 wide" data-do="saveBackup">Save backup</button>`
-    : '<ol class="steps"><li>Open this page in Chrome on your phone.</li><li>Tap the menu with three dots.</li><li>Tap “Add to Home screen” or “Install app”.</li></ol><p class="soft small">Another phone starts empty. Use a backup file to bring your cars along.</p>', '', () => false, 'Close');
+  open('Put it on your phone', onApple() ? `<ol class="steps"><li><b>Save a copy of your cars first.</b> On iPhone, the home screen app starts empty.</li><li>In Safari, tap the Share button, then “Add to Home Screen”.</li><li>Open it from your home screen and tap “Open a copy I saved before”.</li></ol><button type="button" class="btn2 wide" data-do="backup">Save a copy</button>`
+    : '<ol class="steps"><li>Open this page in Chrome on your phone.</li><li>Tap the menu with three dots.</li><li>Tap “Add to Home screen” or “Install app”.</li></ol><p class="soft small">Another phone starts empty. To bring your cars along, use “Save a copy” in the Garage.</p>', '', () => false, 'Close');
 }
 
 // A backup is a file from outside, so rebuild it field by field and keep only what fits.
@@ -707,33 +720,57 @@ function fromBackup(raw) {
   const text = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', arr = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(x => x && typeof x === 'object') : [];
   const miles = v => Number.isFinite(v) && v >= 0 && v <= 999999 ? Math.round(v) : 0, cash = v => Number.isFinite(v) && v >= 0 && v <= 99999 ? v : 0, today = iso(new Date());
   const date = v => isDate(v) && v <= today ? v : today;
+  // Ids stay the same, so a restored car is still recognised as the same car.
+  const seen = new Set(), keep = v => { const k = typeof v === 'string' && /^[a-z0-9]{4,40}$/.test(v) && !seen.has(v) ? v : id(); seen.add(k); return k; };
   if (raw?.app !== 'car-care-demo' || !raw.data) return null;
   const cars = arr(raw.data.cars, 30).filter(c => /^\d{4}$/.test(c.year) && text(c.make, 20) && text(c.model, 40)).map((c, i) => fillIn({
-    id: id(), year: String(c.year), make: text(c.make, 20), model: text(c.model, 40), vin: /^[A-Z0-9]{17}$/.test(c.vin) ? c.vin : '', electric: c.electric === true, miles: miles(c.miles), milesOn: date(c.milesOn), guess: c.guess === true, recalls: null,
+    id: keep(c.id), year: String(c.year), make: text(c.make, 20), model: text(c.model, 40), vin: /^[A-Z0-9]{17}$/.test(c.vin) ? c.vin : '', electric: c.electric === true, miles: miles(c.miles), milesOn: date(c.milesOn), guess: c.guess === true, recalls: null,
     ...(Array.isArray(c.log) && { log: arr(c.log, 500).filter(p => isDate(p.date)).map(p => ({ date: p.date, miles: miles(p.miles) })) }),
-    records: arr(c.records, 1000).map(r => ({ id: id(), date: date(r.date), miles: miles(r.miles), shop: text(r.shop, 50), total: cash(r.total), items: (Array.isArray(r.items) ? r.items : []).filter(k => Object.hasOwn(SERVICES, k)), other: text(r.other, 60) })).filter(r => r.items.length || r.other),
+    records: arr(c.records, 1000).map(r => ({ id: keep(r.id), date: date(r.date), miles: miles(r.miles), shop: text(r.shop, 50), total: cash(r.total), items: (Array.isArray(r.items) ? r.items : []).filter(k => Object.hasOwn(SERVICES, k)), other: text(r.other, 60) })).filter(r => r.items.length || r.other),
+    ...(Object.hasOwn(GONE, c.gone?.why) && { gone: { why: c.gone.why, on: date(c.gone.on) } }),
     renew: Object.fromEntries(Object.keys(RENEWALS).filter(k => isDate(c.renew?.[k])).map(k => [k, c.renew[k]])),
-    links: arr(c.links, 200).filter(x => (x.url === '' || (/^https?:\/\//i.test(x.url) && x.url.length <= 500)) && isDate(x.on)).map(x => ({ id: id(), url: x.url, shop: text(x.shop, 50) || 'Shop', on: x.on, items: arr(x.items, 200).filter(i => text(i.name, 60)).map(i => ({ name: text(i.name, 60), status: Object.hasOwn(CONDITION, i.status) ? i.status : null, note: text(i.note, 120) })) })),
+    links: arr(c.links, 200).filter(x => (x.url === '' || (/^https?:\/\//i.test(x.url) && x.url.length <= 500)) && isDate(x.on)).map(x => ({ id: keep(x.id), url: x.url, shop: text(x.shop, 50) || 'Shop', on: x.on, items: arr(x.items, 200).filter(i => text(i.name, 60)).map(i => ({ name: text(i.name, 60), status: Object.hasOwn(CONDITION, i.status) ? i.status : null, note: text(i.note, 120) })) })),
     look: { shape: Object.hasOwn(SHAPES, c.look?.shape) ? c.look.shape : 'sedan', paint: Object.hasOwn(PAINTS, c.look?.paint) ? c.look.paint : 'blue' },
     ...(c.quote && isDate(c.quote.on) && arr(c.quote.lines, 20).length && { quote: { on: c.quote.on, shop: text(c.quote.shop, 50), lines: arr(c.quote.lines, 20).map(x => ({ name: text(x.name, 60), price: Number.isFinite(x.price) ? x.price : null })).filter(x => x.name) } }),
   }, i));
   if (!cars.length) return null;
-  const shops = arr(raw.data.shops, 50).filter(x => text(x.name, 50)).map(x => ({ id: id(), name: text(x.name, 50), phone: text(x.phone, 24), texts: x.texts === true, site: /^https?:\/\//i.test(x.site) ? text(x.site, 200) : '', hours: text(x.hours, 60) }));
-  const at = arr(raw.data.cars, 30).findIndex(c => c.id === raw.data.current);
-  return { zip: /^\d{5}$/.test(raw.data.zip) ? raw.data.zip : '', current: (cars[at] || cars[0]).id, cars, shops };
+  const shops = arr(raw.data.shops, 50).filter(x => text(x.name, 50)).map(x => ({ id: keep(x.id), name: text(x.name, 50), phone: text(x.phone, 24), texts: x.texts === true, site: /^https?:\/\//i.test(x.site) ? text(x.site, 200) : '', hours: text(x.hours, 60) }));
+  return { zip: /^\d{5}$/.test(raw.data.zip) ? raw.data.zip : '', current: (cars.find(c => c.id === raw.data.current) || cars[0]).id, cars, shops };
+}
+
+const copyFile = type => new File([JSON.stringify({ app: 'car-care-demo', saved: iso(new Date()), data: state }, null, 1)], `my-cars-${iso(new Date())}.${type === 'text/plain' ? 'txt' : 'json'}`, { type });
+
+function backupSheet() {
+  const shares = (() => { try { return navigator.canShare({ files: [copyFile('text/plain')] }); } catch { return false; } })();
+  open('Save a copy of your cars', `<p>You don’t need this day to day. Your cars are already saved on this device.${safariNote()}</p>
+    <p>A copy is one small file with your ${cars().length === 1 ? 'car' : 'cars'}, records and mechanics. It helps if you get a new phone or clear your browser.</p>
+    ${shares ? `<button type="button" class="btn wide" data-do="shareBackup">Email or text it to myself</button><button type="button" class="btn2 wide" data-do="saveBackup">Save it on this device</button>` : '<button type="button" class="btn wide" data-do="saveBackup">Save the file</button>'}
+    <h3>To use it later</h3><ol class="steps"><li>Open this page on the other phone or computer.</li><li>Tap “Open a copy”, then choose the file.</li></ol>`, '', () => false, 'Done');
 }
 
 function backupPick() {
-  open('Load a backup', `<p>Choose the file you saved from this app. Its name starts with “car-care-backup”.</p><div><input type="file" id="backup" accept=".json,application/json"><label for="backup" class="btn wide">Choose the file</label></div><p class="bad" id="backupErr" role="alert"></p>`, '', () => false);
+  open('Open a saved copy', `<p>Choose the file you saved. Its name starts with “my-cars” or “car-care-backup”, and it’s usually in Downloads or Files. If you emailed it to yourself, save it from the email first.</p><div><input type="file" id="backup" accept=".json,.txt,application/json,text/plain"><label for="backup" class="btn wide">Choose the file</label></div><p class="bad" id="backupErr" role="alert"></p>`, '', () => false);
+}
+
+/* ---------- Removing a car ---------- */
+
+function putAwaySheet(c) {
+  open(`Remove the ${title(c)}?`, `<fieldset><legend>What happened to it?</legend>${Object.entries(GONE).map(([k, [label]], i) => `<label class="opt"><input type="radio" name="why" value="${k}" ${i ? '' : 'checked'}>${label}</label>`).join('')}</fieldset>
+    <p><b>Put it away</b> takes it off your home page and keeps its records. You can bring it back any time.</p>
+    <button type="button" class="plain bad" data-do="deleteCar" data-id="${esc(c.id)}">Delete it for good instead</button>`, 'Put it away', fd => { c.gone = { why: fd.get('why'), on: iso(new Date()) }; save(); go(cars().length ? 'garage' : 'add'); toast('Put away. Its records are safe.'); });
+}
+
+function deleteSheet(c) {
+  open(`Delete the ${title(c)}?`, `<p>This erases the car, its ${plural(c.records.length, 'record')} and everything else saved for it. This can’t be undone.</p>`, 'Delete it for good', () => { state.cars = state.cars.filter(x => x !== c); save(); go(cars().length ? 'garage' : 'add'); toast('Car deleted.'); }, 'Keep it');
 }
 
 async function onBackup(file) {
   let next = null;
   try { next = file.size < 5e6 ? fromBackup(JSON.parse(await file.text())) : null; } catch { /* not a backup */ }
-  if (!next) { $('#backupErr').textContent = 'That file isn’t a backup from this app.'; return; }
-  const use = () => { state = next; save(); go('garage'); toast('Backup loaded.'); };
+  if (!next) { $('#backupErr').textContent = 'That file isn’t a copy from this app.'; return; }
+  const use = () => { state = next; save(); go('garage'); toast('Your saved copy is open.'); };
   if (!state.cars.length) { sheet.close(); use(); return; }
-  open('Replace what’s here?', `<p>The backup has ${plural(next.cars.length, 'car')}: ${esc(list(next.cars.map(title)))}.</p><p>It replaces the ${plural(state.cars.length, 'car')} in this browser now. This can’t be undone.</p>`, 'Replace it', use);
+  open('Replace what’s here?', `<p>The copy has ${plural(next.cars.length, 'car')}: ${esc(list(next.cars.map(title)))}.</p><p>It replaces the ${plural(state.cars.length, 'car')} in this browser now. This can’t be undone.</p>`, 'Replace it', use);
 }
 
 /* ---------- For-sale page ---------- */
@@ -818,7 +855,12 @@ function canShare() { try { return navigator.canShare({ files: [new File(['x'], 
 /* ---------- Actions ---------- */
 
 const actions = {
-  sample() { const c = sampleCar(); Object.assign(state, { zip: '30303', current: c.id, cars: [c], shops: [{ id: id(), name: 'Main Street Auto (sample)', phone: '404-555-0142', texts: true, site: 'https://example.com/', hours: 'Mon to Fri, 8 to 5' }] }); save(); go('due'); },
+  sample() {
+    const c = sampleCar(), shop = 'Main Street Auto (sample)';
+    state.cars.push(c); state.current = c.id; state.zip ||= '30303'; // add to what's saved: there may be cars put away
+    if (!state.shops.some(x => x.name === shop)) state.shops.push({ id: id(), name: shop, phone: '404-555-0142', texts: true, site: 'https://example.com/', hours: 'Mon to Fri, 8 to 5' });
+    save(); go('due');
+  },
   book(el) { const k = el.dataset.key; if (state.shops.length) bookSheet(k); else shopForm(null, k); },
   addShop(el) { shopForm(null, el.dataset.key); },
   editShop(el) { shopForm(state.shops.find(x => x.id === el.dataset.id)); },
@@ -836,7 +878,12 @@ const actions = {
   zip() { open('Your ZIP code', `${field('Home ZIP code', 'zip', state.zip, 'required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" title="Five digits" autocomplete="off"')}<p class="soft small">It’s only for weather, and it stays in this browser.</p>`, 'Save', fd => { state.zip = fd.get('zip'); mapOf = ''; commit('Updated for your area.'); }); },
   look(el) { lookSheet(state.cars.find(x => x.id === el.dataset.id)); },
   install: installSheet,
-  saveBackup() { download(new Blob([JSON.stringify({ app: 'car-care-demo', saved: iso(new Date()), data: state }, null, 1)], { type: 'application/json' }), `car-care-backup-${iso(new Date())}.json`, 'Backup saved.'); },
+  backup: backupSheet,
+  saveBackup() { const f = copyFile('application/json'); download(f, f.name, 'Saved. Look in Downloads or Files.'); },
+  shareBackup() { navigator.share({ files: [copyFile('text/plain')], title: 'My cars' }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save it on this device instead.'); }); },
+  putAway(el) { putAwaySheet(state.cars.find(x => x.id === el.dataset.id)); },
+  deleteCar(el) { deleteSheet(state.cars.find(x => x.id === el.dataset.id)); },
+  bringBack(el) { const c = state.cars.find(x => x.id === el.dataset.id); delete c.gone; state.current = c.id; save(); go('garage'); toast('It’s back in your garage.'); },
   loadBackup: backupPick,
   quote: quotePick,
   sampleQuote() { quoteForm({ text: SAMPLE_QUOTE, shop: 'Quick Stop Auto (sample)' }); },
@@ -867,7 +914,7 @@ const actions = {
       location.href = `mailto:joey@thompsonswe.com?subject=${encodeURIComponent('Car care demo feedback')}&body=${encodeURIComponent(body)}`;
     });
   },
-  reset() { open('Start the demo over?', '<p>This clears every car, record and mechanic in this browser.</p>', 'Clear and start over', () => { state = blank(); try { localStorage.removeItem(KEY); } catch { /* nothing stored */ } history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); }); },
+  reset() { open('Start the demo over?', '<p>This clears every car, record and mechanic in this browser, even cars you put away. To take out just one car, use “Remove car” on it.</p>', 'Clear and start over', () => { state = blank(); try { localStorage.removeItem(KEY); } catch { /* nothing stored */ } history.replaceState(null, '', location.pathname); render(); scrollTo(0, 0); }); },
   close() { sheet.close(); },
 };
 
