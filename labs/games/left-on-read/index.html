@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Left on Read | Thompson SWE Labs</title>
+  <meta name="description" content="A group chat with the names hidden. Work out who sent each message. One of them is the leak.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>LEFT ON READ</h1>
+    <p>A group chat with the names hidden. Work out who sent each message. One of them is the leak.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <div id="chat" class="chat" role="group" aria-label="The group chat"></div>
+    <p class="small">Pick a person, then tap the messages they sent. Tap a message again to clear it.</p>
+    <h3>Who's in the chat</h3>
+    <div id="people" class="cards" role="group" aria-label="The people in the chat"></div>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Pick a person, then tap a message to say they sent it.</li>
+        <li>Nobody sends two messages in a row.</li>
+        <li>Nobody uses their own name. If a message names someone, that person did not send it.</li>
+        <li>Everyone tells the truth about themselves, and the profiles say everything that matters. If a profile does not say someone has a car, they do not have one.</li>
+        <li>A message with a quote above it is a reply. Nobody replies to their own message.</li>
+        <li>Everyone sent exactly two messages, except the leak, who sent one.</li>
+        <li>Each case has one answer, and you never have to guess. Hint finds a message you can already place and says why.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
