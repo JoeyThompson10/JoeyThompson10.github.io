@@ -1,0 +1,120 @@
+.chat {
+  margin-top: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.chat .bar {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.chat .bar small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.chat .thread {
+  padding: 0.6rem 0.5rem 0.8rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.chat button.msg {
+  display: grid;
+  grid-template-columns: 2.1rem 1fr;
+  gap: 0.45rem;
+  align-items: end;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: 12px;
+}
+
+.chat .face {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--rule);
+  color: var(--ink);
+}
+
+.chat .bubble {
+  justify-self: start;
+  max-width: 100%;
+  background: var(--floor);
+  border: 1px solid var(--rule);
+  border-radius: 14px 14px 14px 4px;
+  padding: 0.45rem 0.7rem 0.5rem;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.chat .who {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.1rem;
+  color: var(--ink-soft);
+}
+
+.chat .quote {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  border-left: 3px solid var(--ink-soft);
+  padding-left: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.chat .msg.set .bubble,
+.chat .msg.set .face,
+#people .swatch {
+  color: #17222b;
+}
+
+.chat .msg.set .who {
+  color: #17222b;
+}
+
+.chat .msg.set .quote {
+  color: #33424d;
+  border-left-color: #33424d;
+}
+
+.chat .msg.leak .bubble {
+  box-shadow: 0 0 0 3px var(--critical);
+}
+
+#people .swatch {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#people button {
+  font: inherit;
+  cursor: pointer;
+}
+
+#people .mark {
+  min-width: 3.4rem;
+}
