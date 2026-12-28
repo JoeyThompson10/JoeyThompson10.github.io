@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Next of Kin | Thompson SWE Labs</title>
+  <meta name="description" content="Rebuild the family tree from the gossip. One person here isn&#x27;t family at all.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>NEXT OF KIN</h1>
+    <p>Rebuild the family tree from the gossip. One person here isn't family at all.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <div id="tree" class="tree" role="group" aria-label="The family tree"></div>
+    <p class="small">Solid boxes are born into the family. Dashed boxes married in. Pick a name, then tap a place on the tree.</p>
+    <div id="names" class="chips" role="group" aria-label="Everyone who turned up"></div>
+    <h3>What people are saying</h3>
+    <ul id="gossip" class="cards"></ul>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Pick a name, then tap a place on the tree to put them there. Tap the same place again to take them off.</li>
+        <li>Each row of the tree is a generation. A line down from a couple leads to their kids.</li>
+        <li>A solid box is someone born into the family. A dashed box is someone who married in.</li>
+        <li>Every line of gossip is true. It is only about this tree: "never had kids" means no kids on it, and it is also true of someone who is not on the tree at all.</li>
+        <li>There is one more name than there are places. The person left over is not family.</li>
+        <li>Each case has one answer. Brothers and sisters with no partner and no kids can sit in either order.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
