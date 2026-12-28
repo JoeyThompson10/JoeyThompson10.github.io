@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redacted | Thompson SWE Labs</title>
+  <meta name="description" content="A confession with the names blacked out. Put the words back and find out who wrote it.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>REDACTED</h1>
+    <p>A confession with the names blacked out. Put the words back and find out who wrote it.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <div id="letter" class="letter" role="group" aria-label="The letter"></div>
+    <p class="small">Pick a word, then tap the black bar it belongs under. Tap a filled bar again to clear it.</p>
+    <div id="bank" class="bank" role="group" aria-label="The words that were blacked out"></div>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>The letter describes four stops, in the order they happened. At each one the writer met one person, in one room, and handed over one thing.</li>
+        <li>Pick a word, then tap a black bar to put it there. Each word is used once.</li>
+        <li>Every bar is exactly as long as the word under it. The signature is a smudge and tells you nothing.</li>
+        <li>Every line the writer left readable is true.</li>
+        <li>Five people are listed. The writer met four of them. The fifth is the writer.</li>
+        <li>A line saying what did not happen to someone is also true if that someone is the writer.</li>
+        <li>Each case has one answer.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
