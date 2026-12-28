@@ -55,7 +55,7 @@ export const CASES = [
       { name: "Teo", facts: ["van", "nights"] },
     ],
     messages: [
-      { text: "Sam's home at seven on Friday. I'll keep her out of the flat till then. We live together, she won't suspect a thing.", tells: [["is", "flat"]] },
+      { text: "Sam's home at seven on Friday. I'll keep her out of the apartment till then. We live together, she won't suspect a thing.", tells: [["is", "flat"]] },
       { text: "I'll bake the cake. Lemon, three layers.", tells: [["is", "bakes"]] },
       { text: "Priya, your last cake was soup. I live with Sam, I still hear about it.", tells: [["names", "Priya"], ["is", "flat"]] },
       { text: "I can bring the chairs over in my van after lunch. I finish work at noon.", tells: [["is", "van"], ["isnt", "nights"]] },

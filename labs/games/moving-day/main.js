@@ -1,4 +1,4 @@
-import { CASES } from "./data.js?v=1";
+import { CASES } from "./data.js?v=2";
 import { finished, keeps, says, sits } from "./rules.js?v=1";
 import { $, el, keep, lastCase, say, showCases } from "../kit.js?v=1";
 
@@ -161,7 +161,7 @@ function check() {
   const off = misplaced().length;
   const bare = laid.filter((p, c) => flat.plan[c] !== "." && p < 0).length;
   const broken = flat.demands.filter((d) => down[d.rule[1]] && (d.rule.length < 3 || !flat.pieces.some((p) => p.id === d.rule[2]) || down[d.rule[2]]) && !keeps(d.rule, down, flat)).length;
-  if (off) say(off + (off === 1 ? " piece is" : " pieces are") + " in the wrong room, or shouldn't be in the flat at all.");
+  if (off) say(off + (off === 1 ? " piece is" : " pieces are") + " in the wrong room, or shouldn't be in the apartment at all.");
   else if (broken) say("Every piece that's down is in the right room, but " + broken + (broken === 1 ? " demand is" : " demands are") + " broken. Try moving things around inside their rooms.");
   else {
     const n = Object.keys(down).length;
