@@ -1,4 +1,4 @@
-import { CASES } from "./data.js?v=1";
+import { CASES } from "./data.js?v=2";
 import { NOBODY, forced, holds, leakOf } from "./rules.js?v=1";
 import { $, el, keep, lastCase, say, showCases } from "../kit.js?v=1";
 

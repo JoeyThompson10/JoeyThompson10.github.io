@@ -96,7 +96,7 @@ export const CASES = [
   {
     id: "top-floor",
     title: "The top floor",
-    story: "Third flat in three years. There's a hall now, and a kitchen with a corner cut out of it.",
+    story: "Third apartment in three years. There's a hall now, and a kitchen with a corner cut out of it.",
     w: 6,
     plan:
       "AAA.BB" +
