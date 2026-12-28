@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ill Will | Thompson SWE Labs</title>
+  <meta name="description" content="A logic puzzle. Split the estate among the heirs and find out who forged the will.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>ILL WILL</h1>
+    <p>Split the estate among the five heirs. One of them forged the will.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <ul id="legend" class="legend" aria-label="What is on the map"></ul>
+    <div id="board" class="board" role="group" aria-label="The estate, five rows of five squares"></div>
+    <div id="heirs" class="heirs" role="group" aria-label="The heirs and what the will says about each"></div>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Tap an heir, then tap squares to give them land. Tap a square again to take it back.</li>
+        <li>Every heir gets exactly five squares, joined edge to edge in one piece.</li>
+        <li>Every line of the will is true.</li>
+        <li>There are six heirlooms and five heirs. Everyone ends up with one, except the forger, who has two.</li>
+        <li>Each case has one answer, and you never have to guess.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
