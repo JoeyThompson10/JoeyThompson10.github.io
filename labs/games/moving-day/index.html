@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moving Day | Thompson SWE Labs</title>
+  <meta name="description" content="Fit the furniture into the flat and keep every roommate happy. One piece won&#x27;t fit.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>MOVING DAY</h1>
+    <p>Fit the furniture into the flat and keep every roommate happy. One piece won't fit.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <div id="flat" class="flat" role="group" aria-label="The flat, as a floor plan"></div>
+    <p class="small">Pick a piece, then tap squares to lay it down. Tap a square again to lift it.</p>
+    <p id="windows" class="small" hidden>The blue marks on the outer walls are windows.</p>
+    <h3>The furniture</h3>
+    <div id="tray" class="tray" role="group" aria-label="The furniture"></div>
+    <h3>What the roommates want</h3>
+    <ul id="demands" class="cards"></ul>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>Pick a piece, then tap squares until they make its shape. Pieces can be turned and flipped.</li>
+        <li>A piece has to sit inside one room. It cannot go through a wall or overlap another piece.</li>
+        <li>Every square of floor ends up covered.</li>
+        <li>Every demand is kept, so every piece named in a demand is in the flat.</li>
+        <li>Exactly one piece does not fit anywhere. Work out which, and leave it out.</li>
+        <li>Each case has one answer for which room every piece goes in. Where a piece sits inside its room is up to you, as long as the demands are kept.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
