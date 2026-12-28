@@ -1,0 +1,113 @@
+.tree {
+  margin-top: 1rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.tree ul {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 14px 0 0;
+  list-style: none;
+  position: relative;
+}
+
+.tree li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 5px 0;
+  margin: 0;
+}
+
+/* the stub up from each child, and the bar that joins brothers and sisters */
+.tree li::before,
+.tree li > ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 14px;
+  border-left: 2px solid var(--ink-soft);
+  margin-left: -1px;
+}
+
+.tree li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--ink-soft);
+}
+
+.tree li:first-child::after { left: 50%; }
+.tree li:last-child::after { right: 50%; }
+.tree li:only-child::after { display: none; }
+
+.tree > ul { padding-top: 0; }
+.tree > ul > li { padding-top: 0; }
+.tree > ul > li::before,
+.tree > ul > li::after { display: none; }
+
+.tree .pair {
+  display: flex;
+  align-items: center;
+}
+
+.tree .tie {
+  width: 8px;
+  border-top: 2px solid var(--ink-soft);
+}
+
+.tree .place,
+.tree .printed {
+  width: 3.2rem;
+  height: 2.5rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.tree .place {
+  border: 2px solid var(--ink-soft);
+  background: var(--paper);
+}
+
+.tree .place.in {
+  border-style: dashed;
+}
+
+.tree .place.full {
+  background: color-mix(in srgb, var(--tape) 30%, var(--paper));
+  border-color: var(--ink);
+}
+
+.tree .printed {
+  background: var(--ink);
+  color: var(--floor);
+}
+
+.game .chips button.used {
+  opacity: 0.55;
+}
+
+.game .chips button.out {
+  background: var(--critical);
+  border-color: var(--critical);
+  color: #fff;
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .game .chips button.out {
+    color: #14212b;
+  }
+}
