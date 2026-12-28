@@ -1,0 +1,132 @@
+.flat {
+  display: grid;
+  margin-top: 1rem;
+  user-select: none;
+}
+
+.flat button,
+.flat .void {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+.flat button {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.flat .wn { border-top: 3px solid var(--ink); }
+.flat .we { border-right: 3px solid var(--ink); }
+.flat .ws { border-bottom: 3px solid var(--ink); }
+.flat .ww { border-left: 3px solid var(--ink); }
+
+.flat .room {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.flat .win {
+  position: absolute;
+  background: #3b9be0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.flat .win.n { top: -3px; left: 18%; width: 64%; height: 5px; }
+.flat .win.s { bottom: -3px; left: 18%; width: 64%; height: 5px; }
+.flat .win.w { left: -3px; top: 18%; height: 64%; width: 5px; }
+.flat .win.e { right: -3px; top: 18%; height: 64%; width: 5px; }
+
+.game {
+  --p0: #b9b3f0; --p1: #6fd2b0; --p2: #f2a488; --p3: #fad088; --p4: #93c0ee; --p5: #f3a7c8;
+  --p6: #c5e08a; --p7: #d4b79a; --p8: #9fe0e6; --p9: #e2b5f0; --p10: #f6e27a; --p11: #b8c4cc;
+}
+
+.flat .laid,
+.tray .swatch {
+  color: #17222b;
+}
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.tray button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  line-height: 1.2;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.95rem;
+}
+
+.tray button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.tray .swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tray .whose {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.tray .shape {
+  display: grid;
+  gap: 1px;
+  justify-self: end;
+}
+
+.tray .shape i {
+  width: 8px;
+  height: 8px;
+  background: var(--ink-soft);
+}
+
+.tray .shape i.off {
+  background: transparent;
+}
+
+.tray .sat .shape i:not(.off) {
+  background: #1b7f55;
+}
+
+.tray .tally {
+  grid-column: 2 / 4;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+@media (prefers-color-scheme: dark) {
+  .tray .sat .shape i:not(.off) {
+    background: #5fd3a2;
+  }
+}
