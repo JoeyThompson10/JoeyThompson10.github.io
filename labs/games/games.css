@@ -1,0 +1,217 @@
+/* Games and puzzles. Sits on top of /style.css, which brings the fonts, colours and page chrome. */
+
+.game {
+  padding-block: 2rem 4rem;
+  max-width: 34rem;
+}
+
+.game .back {
+  font-size: 1rem;
+}
+
+.game h1 {
+  max-width: none;
+  margin-top: 0.5rem;
+}
+
+.game p {
+  margin-top: 0.75rem;
+}
+
+.game h2 {
+  margin-top: 1.5rem;
+}
+
+.cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.game button {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.game button:focus-visible {
+  outline: 3px solid var(--tape);
+  outline-offset: 2px;
+}
+
+.cases button[aria-pressed="true"],
+.heirs button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 1rem;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.board button {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--rule);
+  display: grid;
+  place-items: center;
+}
+
+.board button:focus-visible {
+  outline-offset: -4px;
+  z-index: 1;
+}
+
+.board svg {
+  width: 46%;
+  height: 46%;
+}
+
+.board .who {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.board .wall-r {
+  box-shadow: inset -3px 0 0 var(--wall), inset 0 -1px 0 var(--rule);
+}
+
+.board .wall-b {
+  box-shadow: inset 0 -3px 0 var(--wall), inset -1px 0 0 var(--rule);
+}
+
+.board .wall-r.wall-b {
+  box-shadow: inset -3px -3px 0 var(--wall);
+}
+
+.game {
+  --wall: var(--ink);
+  --h0: #b9b3f0;
+  --h1: #6fd2b0;
+  --h2: #f2a488;
+  --h3: #fad088;
+  --h4: #93c0ee;
+  --on-heir: #17222b;
+}
+
+.o0 { background: var(--h0) !important; }
+.o1 { background: var(--h1) !important; }
+.o2 { background: var(--h2) !important; }
+.o3 { background: var(--h3) !important; }
+.o4 { background: var(--h4) !important; }
+
+.board .o0, .board .o1, .board .o2, .board .o3, .board .o4 {
+  color: var(--on-heir);
+  --wall: #17222b;
+}
+
+.heirs {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.heirs button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.heirs .swatch {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--on-heir);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.heirs .clause {
+  flex: 1;
+}
+
+.heirs .tally {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  min-width: 2.6rem;
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.actions button {
+  flex: 1;
+}
+
+.status {
+  min-height: 3.2rem;
+  font-weight: 500;
+}
+
+.game details {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+}
+
+.game summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.game details li {
+  margin-top: 0.4rem;
+}
