@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inside Job | Thompson SWE Labs</title>
+  <meta name="description" content="Draw the thief&#x27;s route through the museum. One guard is lying about it.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>INSIDE JOB</h1>
+    <p>Draw the thief's route through the museum. One guard is lying about it.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <ul id="legend" class="legend" aria-label="What is on the map"></ul>
+    <div id="museum" class="museum" role="group" aria-label="The museum floor"></div>
+    <p class="small">The route starts at IN. Tap the next room to extend it. Tap a room already on the route to go back to it.</p>
+    <h3>What the guards say</h3>
+    <ul id="guards" class="cards"></ul>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>The thief came in at IN and left at OUT, moving up, down, left or right, one room at a time.</li>
+        <li>The thief never entered the same room twice, and took every gem.</li>
+        <li>Every guard makes one claim about the route. Exactly one guard is lying. The rest are telling the truth.</li>
+        <li>Rows are lettered and columns are numbered, so B3 is row B, column 3.</li>
+        <li>When your route reaches OUT, each guard is marked true or lying. The case closes when exactly one of them is lying.</li>
+        <li>Each case has one answer.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>

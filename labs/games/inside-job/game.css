@@ -1,0 +1,79 @@
+.museum {
+  display: grid;
+  gap: 0;
+  margin-top: 1rem;
+  user-select: none;
+}
+
+.museum .head {
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  min-height: 1.6rem;
+}
+
+.museum button {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--rule);
+  margin: -0.5px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+}
+
+.museum button.on {
+  background: color-mix(in srgb, var(--tape) 28%, var(--paper));
+}
+
+.museum button.end {
+  box-shadow: inset 0 0 0 3px var(--ink);
+  z-index: 1;
+}
+
+.museum .seg {
+  position: absolute;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.museum .seg.n { left: 44%; width: 12%; top: 0; height: 56%; }
+.museum .seg.s { left: 44%; width: 12%; bottom: 0; height: 56%; }
+.museum .seg.w { top: 44%; height: 12%; left: 0; width: 56%; }
+.museum .seg.e { top: 44%; height: 12%; right: 0; width: 56%; }
+
+.museum svg {
+  position: relative;
+  width: 52%;
+  height: 52%;
+  z-index: 1;
+}
+
+.museum .door {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  z-index: 1;
+}
+
+.gem-ruby { color: #c0392b; fill: #f1a9a0; }
+.gem-emerald { color: #1b7f55; fill: #9ad9bd; }
+.gem-sapphire { color: #1f5fa8; fill: #a8c8f0; }
+.gem-pearl { color: #6b7780; fill: #f4f6f6; }
+
+.game .legend svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+#guards .mark {
+  min-width: 3.2rem;
+  font-weight: 600;
+}
