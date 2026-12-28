@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blind Spot | Thompson SWE Labs</title>
+  <meta name="description" content="Find every parked car. The one no camera can see is the getaway car.">
+  <!-- Free and public, but unlisted. Remove noindex only when it should be found. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#e9ebe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131f28" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/labs/games/games.css?v=2">
+  <link rel="stylesheet" href="game.css?v=1">
+</head>
+
+<body>
+  <main id="main" class="game wrap">
+    <a class="back" href="/labs/games/">&larr; Games and puzzles</a>
+    <h1>BLIND SPOT</h1>
+    <p>Find every parked car. The one no camera can see is the getaway car.</p>
+
+    <div id="cases" class="cases" role="group" aria-label="Cases"></div>
+
+    <h2 id="title"></h2>
+    <p id="story"></p>
+
+    <ul class="legend" aria-label="What is on the map">
+      <li><span class="key cam">2</span>camera and how many cars it sees</li>
+      <li><span class="key pillar"></span>pillar</li>
+      <li><span class="key blind"></span>blind spot</li>
+    </ul>
+    <div id="deck" class="deck" role="group" aria-label="The parking deck"></div>
+    <p class="small">Tap a space once for a car, twice to mark it empty. Tap a camera to see what it sees.</p>
+
+    <div class="actions">
+      <button id="check" type="button">Check</button>
+      <button id="hint" type="button">Hint</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="status" class="status" aria-live="polite" aria-atomic="true"></p>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>The number at the start of each aisle is how many cars are parked in it.</li>
+        <li>A camera sees along its row and its column, both ways, until a pillar, another camera or the outer wall. Its number is how many cars it sees.</li>
+        <li>Cars do not hide other cars.</li>
+        <li>Shaded spaces are blind spots: no camera sees them. Exactly one car is parked in a blind spot.</li>
+        <li>Each case has one answer, and you never have to guess. Hint points at a space you can already work out and says why.</li>
+      </ul>
+    </details>
+    <noscript>This puzzle needs JavaScript turned on.</noscript>
+  </main>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+
+</html>
